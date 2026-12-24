@@ -1,0 +1,35 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chroniken von Wuppertal</title>
+<link rel="stylesheet" href="funk.css">
+<body class="lade"><canvas id="screen"></canvas><div id="tempo"></div><div id="rot"></div>
+<div id="hud">
+<aside><h1 id="mission"></h1><div id="task"></div><div id="fort" hidden><i></i></div></aside>
+<nav><div id="geld"></div><div id="sterne"></div><div id="kronen"></div><div id="stat"></div></nav>
+<section id="ecke"><b id="strasse"></b><canvas id="radar" width="360" height="360"></canvas><div class="balken" style="color:#ff5b5e"><i id="hp"></i></div><div class="balken" style="color:#ffdc39"><i id="en"></i></div></section>
+<div id="ziel"><i></i><span></span></div><div id="visier"></div><div id="kreuz"></div>
+<div id="gegner" hidden><b id="gname"></b><div class="balken" style="color:#ff5b5e"><i id="ghp"></i></div></div>
+<div id="warn" hidden>LASER &nbsp;·&nbsp; X AUSWEICHEN</div>
+<div id="uhr"></div><div id="meldung"></div><div id="aktion"></div><div id="kmh"></div><div id="sender"></div><footer id="tasten"></footer>
+</div>
+<div id="untertitel"><b></b><span></span></div>
+<article id="film" hidden><b id="speaker"></b><div id="txt"></div><div id="wahl" hidden></div><div id="filmknopf"><button id="next">Weiter · Enter</button><button id="skip">Szene überspringen · Tab</button></div></article>
+<div id="karteikarte"><small></small><b></b><span></span></div><div id="blende"></div><div id="blitz"></div>
+<div id="abspann" hidden><div></div><button id="abweg">Zurück · Escape</button></div>
+<div id="pause" hidden><div><section id="kartenteil"><canvas id="karte" width="1000" height="1000"></canvas><p>Mausrad zoomt, Ziehen verschiebt, Klick reist sofort dorthin.</p></section>
+<section><h1>Chroniken von Wuppertal</h1><div class="knopf"><button id="weiter">Weiterspielen</button><button id="qual"></button><button id="ton"></button><button id="musik"></button><button id="voll">Vollbild</button><button id="credits">Credits</button><button id="neu">Geschichte neu starten</button></div>
+<div id="buch"></div>
+<details><summary>Steuerung</summary><p><b>Immer</b> · WASD bewegen · Maus umsehen · Umschalt schneller · E Aktion · M Karte und Aufträge</p>
+<p><b>Fluganzug</b> (baust du mit Seb) · Q abheben und landen · H an- und ablegen, er liegt dann im Kofferraum · Leertaste hoch · C runter · E Zielflug · Maustaste / F feuern · G Raketen · X ausweichen</p>
+<p><b>Straße</b> · E einsteigen, reingehen, reden, Schwebebahn · Leertaste springen · F schlagen · X ausweichen · Maustaste Blaster · T Auto rufen</p>
+<p><b>Auto</b> · Leertaste Handbremse · R Radiosender</p>
+<p><b>Controller</b> · Sticks · A hoch / springen · B schneller · X Raketen / schlagen · Y Aktion · LB Anzug · RT feuern / Gas · LT sinken / Bremse · R3 ausweichen · Steuerkreuz hoch Auto rufen, runter Radio · Start Pause</p></details>
+<p>Kartendaten <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap-Mitwirkende, ODbL</a> · Gebäude und Gelände: Geobasis NRW, dl-de/zero-2-0</p></section></div></div>
+<div id="load"><small>CHRONIKEN VON</small><b>WUPPER<span>TAL</span></b><small id="was">Das Tal wacht auf</small><div><i id="lb"></i></div></div>
+<script type="module">
+// Im Vorschaufenster der Claude-App bringt der dortige Grafiktreiber die Grafikkarte zum Hängen. Im normalen Browser läuft es.
+const los=()=>import('./funk.js')
+if(/ Claude\//.test(navigator.userAgent)&&location.hash!=='#test')meldung('Bitte im normalen Browser öffnen','In diesem Vorschaufenster kann die Grafikkarte hängen bleiben. In Brave, Chrome oder Firefox läuft das Spiel: '+location.origin+'/','Trotzdem starten',los)
+else los()
+function meldung(titel,text,knopf,weiter){let l=document.getElementById('load'),d=document.createElement('div');d.className='meldung';let h=document.createElement('h3'),p=document.createElement('p'),b=document.createElement('button');h.textContent=titel;p.textContent=text;b.textContent=knopf;b.onclick=()=>{d.remove();weiter()};d.append(h,p,b);l.append(d);l.hidden=false}
+globalThis.MELDUNG=meldung
+// Lebenszeichen an server.py: So weiß das AppImage, wann es sich beenden darf.
+const da=()=>fetch('/_da').catch(()=>{});da();setInterval(da,30000);addEventListener('pagehide',()=>navigator.sendBeacon('/_weg'))</script></body></html>

@@ -1,0 +1,33 @@
+#!/bin/sh
+# Startet den Spielserver und öffnet das Spiel als eigenes Fenster.
+# Fester Port, weil der Spielstand im Browser an der Adresse hängt.
+HIER=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+PORT=${CHRONIKEN_PORT:-8770}
+URL=http://127.0.0.1:$PORT/
+sag(){ echo "$1" >&2; command -v kdialog >/dev/null && [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && kdialog --title "Chroniken von Wuppertal" --error "$1" 2>/dev/null; }
+command -v python3 >/dev/null || { sag "Python 3 fehlt. Bitte python3 installieren."; exit 1; }
+laeuft(){ python3 -c 'import sys,urllib.request as u
+sys.exit(b"Chroniken von Wuppertal" not in u.urlopen(sys.argv[1],timeout=2).read())' "$URL" 2>/dev/null; }
+oeffne(){
+  [ -n "$CHRONIKEN_OHNE_BROWSER" ] && return
+  if [ -n "$CHRONIKEN_BROWSER" ]; then "$CHRONIKEN_BROWSER" "$URL" & return; fi
+  for b in com.brave.Browser com.google.Chrome org.chromium.Chromium; do
+    if command -v flatpak >/dev/null && flatpak info "$b" >/dev/null 2>&1; then flatpak run "$b" --app="$URL" >/dev/null 2>&1 & return; fi
+  done
+  for b in brave brave-browser google-chrome google-chrome-stable chromium chromium-browser; do
+    if command -v "$b" >/dev/null; then "$b" --app="$URL" >/dev/null 2>&1 & return; fi
+  done
+  xdg-open "$URL" >/dev/null 2>&1 &
+}
+if laeuft; then oeffne; sleep 2; exit 0; fi
+python3 "$HIER/spiel/server.py" "$PORT" "$HIER/spiel/dist" --auto &
+S=$!
+trap 'kill $S 2>/dev/null' INT TERM HUP
+n=0
+until laeuft; do
+  n=$((n+1))
+  if [ $n -gt 50 ] || ! kill -0 $S 2>/dev/null; then sag "Der Spielserver startet nicht. Belegt ein anderes Programm Port $PORT?"; kill $S 2>/dev/null; exit 1; fi
+  sleep .2
+done
+oeffne
+wait $S

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Chroniken von Wuppertal
+Comment=Eine Geschichte über Strom, Kaffee und Freunde
+Exec=AppRun
+Icon=chroniken-von-wuppertal
+Categories=Game;ActionGame;
+Terminal=false
