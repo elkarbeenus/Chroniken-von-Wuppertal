@@ -6,7 +6,7 @@ Entwicklungsserver: http://127.0.0.1:8766/ (zeigt `dist/`). NIE Port 8765 anfass
 Koordinaten: Meter, y hoch, x Ost, z Süd. `angle` a: Blickrichtung (sin a, -cos a); `model.rotation.y=-angle`.
 
 ## Ton der Geschichte
-El Laküe (Spielfigur, "du") und seine echten Freunde in Wuppertal. Freundschaft über alles, derber, warmer, komischer Straßenton ("Bruder", "Digga", "peitschen" = etwas mit Vollgas machen, "Dicker"), dazwischen ehrlich ernste Momente. Brutal darf es werden (Schlägerei, Blut, Notaufnahme), nie Splatter, nie sexuell, keine Beleidigungen wegen Herkunft/Religion/Sexualität/Behinderung. Alle Figuren sind erwachsen. Kiffen/Growen ist Komik und Feierabend (legal in Deutschland: drei Pflanzen, erwachsen): keine echten Anbau- oder Drogenanleitungen, kein Verkauf an Jugendliche. Die Freunde sind echte Menschen: liebevoll zeichnen, nie als Verräter, Verbrecher oder Witzfigur; keine Klischees nach Herkunft. Keine echten Firmen/Politiker als Bösewicht. Stromdiebstahl, Einbruch usw. ohne nachmachbare Technik.
+El Laküe (Spielfigur, "du") und seine Freunde in Wuppertal. Alle Eigenschaften und Geschichten der Figuren sind frei erfunden. Freundschaft über alles, derber, warmer, komischer Straßenton ("Bruder", "Digga", "peitschen" = etwas mit Vollgas machen, "Dicker"), dazwischen ehrlich ernste Momente. Brutal darf es werden (Schlägerei, Blut, Notaufnahme), nie Splatter, nie sexuell, keine Beleidigungen wegen Herkunft/Religion/Sexualität/Behinderung. Alle Figuren sind erwachsen. Kiffen/Growen ist Komik und Feierabend (legal in Deutschland: drei Pflanzen, erwachsen): keine echten Anbau- oder Drogenanleitungen, kein Verkauf an Jugendliche. Die Freunde sind echte Menschen: liebevoll zeichnen, nie als Verräter, Verbrecher oder Witzfigur; keine Klischees nach Herkunft. Keine echten Firmen/Politiker als Bösewicht. Stromdiebstahl, Einbruch usw. ohne nachmachbare Technik.
 Figuren (ids):
 - `lakuee` El Laküe: Spielfigur, trockener Humor, hält alle zusammen.
 - `seb` Seb: Bastler, PC-Mensch, baut Anzug und Funk, immer am Peitschen, raucht gern einen.
@@ -15,7 +15,7 @@ Figuren (ids):
 - `kraehe` Lord Super Krähe: Zocker, nachtaktiv, großspurig-königlich ("Der Lord hat gesprochen"), raucht mit.
 - `ayhmed` Ayhmed: Abschleppwagen, Organisator, redet schnell, kennt überall jemanden, absolut loyal.
 - `mike` Mike: Boxhalle in Barmen, groß, ruhig, größtes Herz, lacht am lautesten.
-- `platz1`..`platz4`: Platzhalter für Freunde, die noch nachgetragen werden. Auftritt nur als kurze, austauschbare Statisten ("Freund 1").
+- `platz1`..`platz4`: Jojo, Nuri, Piet und Toni, die erfundene Elefantenbande (Nebenauftrag „Vier Neue“).
 Erfunden: `mira` (Sebs Schwester, Schwebebahnfahrerin), `erna` (Oma Erna, 84, Nachbarin, Seele des Hauses), `kralle` (Geldeintreiber), `torben` (Kralles Mann, schleimt sich ein, der Verräter), `stahl` (Dr. Viktoria Stahl, Chefin der erfundenen Firma TALWERK Energie), `polizist` (Hauptkommissarin Brandt), `sani`, `schlaeger`, `passant`.
 TALWERK fälscht Zähler, kassiert Leute ab und schaltet Viertel dunkel, um das Netz billig zu bekommen. Ihre Wachdrohnen: MANTIS usw., ihr Riesending: TALWÄCHTER.
 
