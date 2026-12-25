@@ -220,6 +220,8 @@ d:['traph',{m:'dur',g:48,p:'d'},['wort'],['mel','saege',HD,24],['mel','streich',
 e:['traph',{m:'dur',g:50,p:'d'},['wort'],['mel','saege',HD,24],['mel','glocke',HD,36,.6],['fl','chor',64,3],['arp','zupf','0.1.2.3.4.3.2.1.',69],['akk','streich','9--8--7-8---..7-',64,3],['bass','b808',B8],['ruf','....7...8...7...',1]],
 o:[0,{m:'dur',g:50,p:'d'},['arp','klavier','0...2...3...2...',60],['mel','pfeif',HD,36,.7],['fl','pad',60,3]]},d:[0,5,3,4]}}
 export const TRACKS=['wuppertal','kaiserwagen','trasse','buedchen','vollgas','regen'].map(id=>({name:S[id].t,kuenstler:'WESTEND Allstars',id}))
+/** Gefundene Mixtapes: weiterer Titel im Autoradio */
+export const titelFrei=id=>{if(S[id]&&!TRACKS.some(t=>t.id===id))TRACKS.push({name:S[id].t,kuenstler:'Mixtape',id});return S[id]?.t}
 const LISTE={stadt:['talkessel','treppen'],flug:['daecher'],chill:['laube','regen'],kampf:['asphalt'],boss:['waechter'],dunkel:['stromweg'],traurig:['tassen'],szene:['kueche'],spannung:['sohlen'],sieg:['feuerwerk'],abspann:['abspann'],auto:TRACKS.map(t=>t.id)}
 const EILIG={kampf:1,boss:1,still:1,szene:1,sieg:1},VON_VORN={kampf:1,boss:1,sieg:1,abspann:1}
 // Mischpult: [Lautstärke, Platz links/rechts, Hall, Echo, duckt sich unter der Kick]

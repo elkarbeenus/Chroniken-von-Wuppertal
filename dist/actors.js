@@ -1,4 +1,5 @@
 import {elevation} from './bay.js'
+import {autoNetz} from './autos.js'
 import {T,renderer,scene,group,mesh,bake,mat,flat,box,oval,plane,cyl,rod,ground,texture,shadow,PI,TAU,sin,cos,pick,r} from './world.js'
 const black=0x171728,ivory=0xffeed3,yellow=0xffb826,steel=0xc4bebe
 function loft(parent,col,arr,n=20){
@@ -90,36 +91,7 @@ if(renderer.software)return col
 if(!gloss.has(col))gloss.set(col,new T.MeshPhongMaterial({color:col,specular:0xffcb98,shininess:shine,side:T.DoubleSide}))
 return gloss.get(col)}
 export function car(x,z,angle,col){
-col=paint(col,38)
-let model=group(scene,x,0,z),b=group(model),tire=0x151320,window=paint(0x28263e,14)
-box(b,col,0,.6,0,2.01,.5,4.52)
-box(b,col,0,.84,0,1.96,.21,4.29)
-box(b,black,0,.35,0,1.91,.127,4.56)
-box(b,col,0,1.376,.098,1.68,.112,1.85)
-box(b,window,0,1.131,.09,1.77,.441,1.88)
-for(let s of [-1,1]){
-box(b,window,0,1.127,.106+s*1.206,1.74,.07,.83).rotation.x=s*.615
-box(b,col,s*.882,1.136,.09,.053,.46,.115)
-box(b,col,s*.862,1.14,.097+s*1.194,.102,.103,.881).rotation.x=s*.615
-box(b,col,s*1.01,1,-.815,.32,.114,.19)
-box(b,steel,s*1.013,.804,.377,.035,.038,.257)
-box(b,black,s*1.01,.433,0,.036,.091,3.54)
-for(let k of [-1,1]){
-cyl(b,tire,s*.981,.41,k*1.46,.412,.255,24).rotation.z=PI/2
-cyl(b,steel,s*1.111,.41,k*1.46,.275,.025,20).rotation.z=PI/2
-cyl(b,black,s*1.129,.41,k*1.46,.219,.014,20).rotation.z=PI/2
-for(let j=0;j<5;j++){let a=j*PI/5;box(b,steel,s*1.14,.41,k*1.46,.02,.039,.454).rotation.x=a}
-}
-box(b,black,0,.707,s*2.265,1.93,.268,.062)
-for(let j of [-1,1]){box(b,s>0?lamp:beam,j*.67,.737,s*2.304,.544,.117,.017)
-box(b,s>0?lamp:beam,j*.67,.631,s*2.306,.544,.026,.016)}
-box(b,black,0,.408,s*2.28,1.16,.17,.04)
-box(b,black,s*.328,.96,-1.653,.283,.022,.91)
-cyl(b,steel,s*.69,.315,2.278,.081,.18).rotation.x=PI/2
-box(b,black,s*.643,1,1.941,.08,.17,.26)}
-box(b,black,0,1.103,1.94,1.97,.073,.29)
-plane(b,plate,0,.49,2.31,.453,.126)
-bake(b);ground(model,shadow,0,.023,0,3.6,6.6)
+let model=group(scene,x,0,z),b=group(model),art=col===0xffc21a?1:col%7<3?0:col%7<5?2:1;b.add(autoNetz(col,art));ground(model,shadow,0,.023,0,3,6)
 model.rotation.y=-angle;model.position.y=elevation(x,z)-.121
 return {x,z,angle,model,speed:0}}
 

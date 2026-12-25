@@ -6,7 +6,9 @@ export const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pi
 export const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,980)
 import {cpu} from './cpu.js'
 let renderer
-if($('screen').getContext('webgl2',{antialias:true,powerPreference:'high-performance'})){renderer=new T.WebGLRenderer({canvas:$('screen'),antialias:true,powerPreference:'high-performance'})}else renderer=cpu($('screen'))
+// Nur die Stufe Eco zeichnet direkt auf die Leinwand und braucht dort Kantenglättung, sonst kostet sie bei 4K nur Speicher
+let eck=true;try{eck=JSON.parse(localStorage.getItem('chroniken-1')||'{}').q===0||!/funk|_pruef/.test(location.pathname)}catch{}
+if($('screen').getContext('webgl2',{alpha:false,antialias:eck,powerPreference:'high-performance'})){renderer=new T.WebGLRenderer({canvas:$('screen'),antialias:eck,powerPreference:'high-performance'})}else renderer=cpu($('screen'))
 export {renderer}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.background=new T.Color(0xffbf93);scene.fog=new T.FogExp2(0xe4bdac,.0066)

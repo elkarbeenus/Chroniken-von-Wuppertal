@@ -2,6 +2,9 @@
 import {T,scene,camera,renderer,sky,sun,$,sin,cos,clamp,PI,TAU,group,box,cyl,flat,bake,texture} from './world.js'
 import * as W from './tal.js'
 import {bild as bildBau} from './stoffe.js'
+import {himmelBau,sonnenstand,schattenStufe,scheinwerfer,L as LUFT} from './licht.js'
+import {pflanzenStufe} from './pflanzen.js'
+import {parkStufe} from './autos.js'
 import {exo,hoop,drone,beam,pulse,effects} from './vortex.js'
 import {car} from './actors.js'
 import {LEUTE,figur,passant,haltung,regen as schirme} from './figuren.js'
@@ -10,6 +13,12 @@ import {ORTE,VIERTEL,KRONEN,WIRTE,PLAUDERN} from './orte.js'
 import {klang,wake,tone,burst,boom,hum,music,geraeusch,radio,TRACKS} from './klang.js'
 import ABSPANN from './abspann.js'
 import {geschichte} from './geschichte.js'
+// Zusatzmodule: export default G=>({tick(dt),bild(dt),hud(),aktion(),taste(code),menue(el)}), alles freiwillig
+import fahrspass from './fahrspass.js'
+import leben from './leben.js'
+import sammeln from './sammeln.js'
+import dev from './dev.js'
+const zusatz=[],rufe=(n,...a)=>{for(let z of zusatz)if(z[n]?.(...a))return true;return false}
 const KEY='chroniken-1',hyp=Math.hypot
 const V=(x,y,z)=>new T.Vector3(x,y,z),wrap=a=>Math.atan2(sin(a),cos(a)),d2=(a,b)=>hyp(a.x-b.x,a.z-b.z),d3=(a,b)=>hyp(a.x-b.x,a.y-b.y,a.z-b.z),pick=a=>a[Math.random()*a.length|0],warte=ms=>new Promise(r=>setTimeout(r,ms))
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
@@ -18,7 +27,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 W.view.stufe=S.q
 if(renderer.software||!renderer.getContext){MELDUNG('Keine 3D-Grafik verfügbar','Der Browser hat WebGL abgeschaltet, zum Beispiel nach einem Fehler der Grafikkarte. Zwei Minuten warten oder den Browser neu starten. Dein Spielstand ist sicher.','Neu laden',()=>location.reload());await new Promise(()=>{})}
 let grafikWeg=false;renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(grafikWeg)return;grafikWeg=true;S.q=Math.max(0,S.q-1);save();document.exitPointerLock?.();klang.on=false;MELDUNG('Die Grafikkarte hat sich kurz verabschiedet','Dein Spielstand ist gespeichert. Die Grafik startet jetzt eine Stufe niedriger: '+['Eco','Hoch','Ultra HD'][S.q]+'. Im Pausenmenü kannst du sie wieder hochstellen.','Weiterspielen',()=>location.reload())})
-{let p=S.pos||{x:ORTE.oelberg[1],z:ORTE.oelberg[2]};await W.build((p,t)=>{$('lb').style.width=p*92+'%';$('was').textContent=t},p.x,p.z)}
+const orte={},tueren={}
+{let p=S.pos||{x:ORTE.oelberg[1],z:ORTE.oelberg[2]};for(let id in RAEUME)tuer(id);await W.build((p,t)=>{$('lb').style.width=p*92+'%';$('was').textContent=t},p.x,p.z)}
 $('was').textContent='Freunde anrufen';await warte()
 
 // ---------- Figuren ----------
@@ -26,26 +36,22 @@ const hero=figur('lakuee'),suit=exo()
 const P={mode:'foot',raum:null,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:.12,heading:0,lean:0,bank:0,roll:0,shoot:0,boost:false,hp:100,en:100,calm:0,dash:0,dashDir:1,fire:0,rocket:0,car:null,train:null,grounded:true,auto:false,shake:0,heat:0,hot:0,look:0}
 const peds=[],traffic=[],enemies=[],rockets=[],trains=[],keys={},tap={},mitte={x:0,z:0}
 let joy={},joyOld={},axis=[0,0,0,0],time=0,last=0,paused=false,spielt=false,movie=null,drag=false,lock=null,job=null,msgT=0,frameNo=0,fpsN=0,fpsT=0,fps=0,ready=false,Q=null
-const colors=[0xd23e3b,0x354171,0x26a39b,0xeedbc0,0x5c345a,0x1e1e2b,0xb8bcc4,0xffa51b]
+const colors=[0xb4b8bd,0x1b1c20,0x8a1c18,0xe4e4e0,0x23385f,0x45494f,0x8d9196,0x24544c]
 const say=(t,s=3)=>{$('meldung').textContent=t;msgT=s}
 // Drinnen gelten Wände und Boden des Raums, draußen die der Stadt
 const F={floor:(x,z,y)=>P.raum?P.raum.y:W.floor(x,z,y),height:(x,z)=>P.raum?P.raum.y:W.height(x,z),ground:(x,z,y)=>P.raum?P.raum.y:W.ground(x,z,y),collide:(o,r,y)=>P.raum?P.raum.collide(o,r):buden(o,r)|W.collide(o,r,y),ray:(a,b,p,s)=>P.raum?P.raum.ray(a,b):W.ray(a,b,p,s),riverAt:(x,z,m)=>P.raum?null:W.riverAt(x,z,m),parked:(x,z)=>P.raum?[]:W.parkedNear(x,z)}
 /** Figur bewegen: name = Haltung, sitz = Sitzhöhe */
 function poseAt(a,dt,v,y,name,sitz){a.model.position.set(a.x,y+(sitz?sitz-.5:0),a.z);a.model.rotation.y=-a.angle;if(sitz&&!['reden','rauchen','zocken','liegen'].includes(name))name='sitzen';haltung(a,dt,name||(v>.15?'gehen':'stehen'),sitz?1:v)}
 const buden=(o,r)=>{for(let b of budenRund){let x=o.x-b.x,z=o.z-b.z,d=hyp(x,z),n=1.7+r;if(d<n&&d>0){o.x=b.x+x/d*n;o.z=b.z+z/d*n;return true}}return false}
-const orte={}
 /** Fester, freier Platz eines Ortes */
 function stelle(id){if(orte[id])return orte[id];let o=ORTE[id]||ORTE.doeppersberg,s=W.safe(o[1],o[2],1),q;if(hyp(s.x-o[1],s.z-o[2])>75)s=W.safe(o[1],o[2],0)
 else for(let e of [1.5,-1.5,3,-3,5,-5,9,-9]){let k=s.r.w/2*Math.sign(e)+e,p={x:s.x+cos(s.angle)*k,z:s.z+sin(s.angle)*k};if(!W.houseAt(p.x,p.z)&&!W.riverAt(p.x,p.z,14)&&(W.roadAt(p.x,p.z,1)?.d??9)>.6&&!W.collide({...p},.45,W.ground(p.x,p.z))){q=p;break}}
 if(q)s={...s,...q};return orte[id]={x:s.x,z:s.z,angle:s.angle,y:W.ground(s.x,s.z),name:o[0],id}}
 
 // ---------- Türen ----------
-const tueren={}
-function tuer(id){// Tür eines Raums: nächste Hauswand am Ort
-if(tueren[id])return tueren[id];let s=stelle(RAEUME[id].ort),best=null,d=1e9
-for(let i=0;i<72;i++)for(let r=3;r<60&&r<d;r+=.6){let a=i*TAU/72,x=s.x+sin(a)*r,z=s.z-cos(a)*r,h=W.houseAt(x,z);if(h){if(h.h>3&&h.area>45&&r<d){d=r;best={x:x-sin(a)*.75,z:z+cos(a)*.75,angle:a+PI}}break}}
-best??={x:s.x+2,z:s.z,angle:PI/2};let o={x:best.x,z:best.z};W.collide(o,.45,W.ground(o.x,o.z));best.x=o.x;best.z=o.z;best.y=W.ground(o.x,o.z);best.id=id
-let g=group(scene,best.x-sin(best.angle)*.55,best.y,best.z+cos(best.angle)*.55);g.rotation.y=-best.angle
+function tuer(id){// Tür eines Raums: bestes Haus am Ort, Tür zur Straße
+if(tueren[id])return tueren[id];let s=stelle(RAEUME[id].ort),best=W.raumTuer(s.x,s.z,{kiosk:[3],markt:[11],kneipe:[13],werkstatt:[7]}[id])||{x:s.x+2,z:s.z,y:W.ground(s.x+2,s.z),angle:PI/2};best.id=id
+let d=best.tuer||{x:best.x-sin(best.angle)*.9,y:best.y,z:best.z+cos(best.angle)*.9},g=group(scene,d.x,d.y,d.z);g.rotation.y=-best.angle
 box(g,0x2c2f38,0,1.15,0,1.5,2.5,.18);box(g,flat(0xffcf7a),0,1.1,-.1,1.05,2.05,.04);box(g,0x3a2417,0,1.1,-.13,.98,1.98,.04);box(g,0xe8c15a,.36,1.05,-.17,.07,.07,.05);box(g,flat(0xffdc39),0,2.62,-.14,1.9,.1,.1);bake(g);best.g=g
 return tueren[id]=best}
 const laden={0:'kiosk',1:'kiosk',2:'kiosk',3:'kiosk',4:'kiosk',5:'kiosk',6:'werkstatt',7:'kneipe',8:'kneipe',9:'kneipe',10:'markt',11:'klinik',12:'kneipe',13:'markt',14:'seb_bude'},ladenName=['Friseur','Bäckerei','Trinkhalle','Optik','Blumenladen','Buchladen','Kaiser Rad','Talkaffee','Pizzeria','Tal Döner','Supermarkt','Apotheke','Kneipe','Mode','PC & Handy']
@@ -56,7 +62,9 @@ bewohner=[];let w=name?'passant':WIRTE[id]||'passant';if(w==='erna'&&S.flags.ern
 if(['kneipe','markt','klinik','halle','kiosk'].includes(id))for(let n of ['theke1','nische1','gang1','gang2','sitz2','bank','spinde','kuehlung','b','d'].filter(k=>R.punkte[k]).slice(0,4)){let a=gaeste[bewohner.length%gaeste.length];bewohner.push(setze(a,R,R.punkte[n],pick(['stehen','reden','sitzen']),'passant'))}}
 const wirtF=passant();let gaeste=[];const wirt=()=>wirtF
 function setze(a,R,p,name,id){a.x=p.x;a.z=p.z;a.angle=p.angle||0;a.y=R.y;a.halt=name;a.sitz=p.sitz;a.id=id;a.model.visible=true;a.down=0;return a}
-function raus(){let R=P.raum;if(!R)return;P.raum=null;R.g.visible=false;for(let a of bewohner)a.model.visible=false;bewohner=[];geraeusch('tuer');blende(.35);let d=P.tuer||tuer(R.id);land({x:d.x+sin(d.angle)*.7,z:d.z-cos(d.angle)*.7,angle:d.angle})}
+function raus(){let R=P.raum;if(!R)return;P.raum=null;R.g.visible=false;for(let a of bewohner)a.model.visible=false;bewohner=[];geraeusch('tuer');blende(.35);let d=P.tuer||tuer(R.id);let x=d.x+sin(d.angle),z=d.z-cos(d.angle);land({x,z,angle:d.angle,y:W.ground(x,z,(d.tuer?.y??d.y??W.height(x,z))+1)})
+// Blick so weit zur Straße, wie die Kamera hinter dem Rücken Platz hat
+for(let i=0;i<13;i++){let w=d.angle+(i%2?1:-1)*Math.ceil(i/2)*.22,e={x,y:P.y+1.5,z};if(W.ray(e,{x:x-sin(w)*3.9,y:e.y+.4,z:z+cos(w)*3.9},.1,.3)>.98){P.yaw=P.heading=hero.angle=w;break}}}
 let blendeT=0;const blende=(s=.4)=>{blendeT=s;$('blende').style.opacity=1}
 
 // ---------- Verkehr und Passanten ----------
@@ -70,10 +78,12 @@ if(!opts.length){c.dir=-c.dir;return}
 let sum=opts.reduce((s,o)=>s+o[3],0)*Math.random();for(let o of opts)if((sum-=o[3])<=0){[c.r,c.i,c.dir]=o;return}}
 function spawnCar(c){let s=near(r=>r.kind>=1&&r.kind<=3&&!r.gang,c.fresh?25:140,290);if(!s)return;c.fresh=false;let [r,i]=s;c.r=r;c.dir=r.one||(Math.random()<.5?1:-1);c.i=i;if(!r.pts[i+c.dir])c.i=i-c.dir;if(!r.pts[c.i]||!r.pts[c.i+c.dir])return
 c.t=0;let q=carrot(c),b=r.pts[c.i+c.dir],a=r.pts[c.i];c.x=q.x;c.z=q.z;c.angle=Math.atan2(b[0]-a[0],a[1]-b[1]);c.speed=6;c.max=7+Math.random()*5+(r.kind===2?4:r.kind===3?14:0);c.stuck=0;c.y=W.level(r,c.x,c.z);c.live=true}
-function seat(c,dt){// Auto auf das Gelände setzen
-let u=sin(c.angle),v=-cos(c.angle),g=W.ground(c.x,c.z,c.y+1),yf=W.ground(c.x+u*1.5,c.z+v*1.5,c.y+1),yb=W.ground(c.x-u*1.5,c.z-v*1.5,c.y+1),yr=W.ground(c.x-v,c.z+u,c.y+1),yl=W.ground(c.x+v,c.z-u,c.y+1)
-g=Math.max(g,(yf+yb)/2);if(c.y>g+.25){c.fall=(c.fall||0)-20*dt;c.y=Math.max(g,c.y+c.fall*dt)}else{c.y=g;c.fall=0}
-let k=Math.min(1,dt*12),m=c.model;m.position.set(c.x,c.y+.02,c.z);m.rotation.order='YXZ';m.rotation.y=-c.angle
+function boden(c){let u=sin(c.angle),v=-cos(c.angle),G=(a,b)=>F.ground(c.x+a,c.z+b,c.y+1),yf=G(u*1.5,v*1.5),yb=G(-u*1.5,-v*1.5);return {g:Math.max(G(0,0),(yf+yb)/2),yf,yb,yr:G(-v,u),yl:G(v,-u)}}
+function seat(c,dt,b=boden(c),flug){// Auto auf das Gelände setzen; flug = Neigung in der Luft, dann rechnet wheel die Höhe
+let {g,yf,yb,yr,yl}=b,k=Math.min(1,dt*12),m=c.model,o=m.children[0]
+if(c!==P.car){if(c.y>g+.25){c.fall=(c.fall||0)-20*dt;c.y=Math.max(g,c.y+c.fall*dt)}else{c.y=g;c.fall=0}if(c.fe!==undefined){c.fe=undefined;o.position.y=0;o.rotation.set(0,0,0)}}
+m.position.set(c.x,c.y+.02,c.z);m.rotation.order='YXZ';m.rotation.y=-c.angle
+if(flug!==undefined){m.rotation.x+=(flug-m.rotation.x)*Math.min(1,dt*3);m.rotation.z*=1-Math.min(1,dt*2);return}
 m.rotation.x+=(clamp(Math.atan2(yf-yb,3),-.5,.5)-m.rotation.x)*k;m.rotation.z+=(clamp(Math.atan2(yr-yl,2),-.4,.4)-m.rotation.z)*k}
 function drive(c,dt){
 if(c===P.car)return
@@ -103,7 +113,7 @@ let w=Math.random()*TAU;a.x=best[1]+sin(w)*1.3;a.z=best[2]+cos(w)*1.3;let o={x:a
 a.x=o.x;a.z=o.z;a.y=W.ground(a.x,a.z,W.height(a.x,a.z)+1);a.angle=Math.atan2(best[1]-a.x,a.z-best[2]);a.halt=pick(['reden','reden','stehen','rauchen','stehen','reden','tanzen'].slice(0,Math.random()<.93?6:7));a.fresh=false;a.live=true;return}
 let s=near(r=>r.kind<=2||r.kind===4,a.fresh?6:45,a.fresh?95:125);if(!s)return;a.fresh=false;let [r,i]=s;a.r=r;a.dir=Math.random()<.5?1:-1;a.i=i;if(!r.pts[i+a.dir])a.dir=-a.dir;a.t=0;a.side=Math.random()<.5?1:-1;a.speed=1.1+Math.random()*.6;let q=walkAt(a);if(!q)return;a.x=q.x;a.z=q.z;a.y=W.level(r,a.x,a.z);if(W.houseAt(a.x,a.z))return;a.live=true}
 function walkAt(a){let p=a.r.pts[a.i],b=a.r.pts[a.i+a.dir];if(!b)return null;let l=hyp(b[0]-p[0],b[1]-p[1])||1,ux=(b[0]-p[0])/l,uz=(b[1]-p[1])/l,o=right(ux,uz,a.r.kind?a.side*a.dir*(a.r.w/2+1.2):a.side*a.dir*.4);return {x:p[0]+ux*a.t+o[0],z:p[1]+uz*a.t+o[1],l,ux,uz}}
-function walk(a,dt){
+function walk(a,dt){if(a.regie)return // spielt gerade in einem Straßenereignis mit (leben.js)
 let d=d2(a,P);if(!a.live||d>135){a.live=false;spawnPed(a)}
 a.model.visible=a.live&&d<(P.mode==='air'?80:115);if(!a.live)return
 let nah=d<30;if(a.nah!==nah){a.nah=nah;a.model.traverse(o=>{if(o.isMesh)o.castShadow=nah})}
@@ -112,7 +122,7 @@ a.y=W.ground(a.x,a.z,a.y+1);a.down=a.ko;poseAt(a,dt,0,a.y+a.alt,'liegen');if(!a.
 if(a.flee>0)a.flee-=dt
 if(a.steht&&a.flee<=0){if(a.plausch>0){a.plausch-=dt;a.angle+=wrap(Math.atan2(P.x-a.x,a.z-P.z)-a.angle)*Math.min(1,dt*6)}poseAt(a,d<70||frameNo%3===0?dt:0,0,a.y,a.halt);return}
 if(a.steht){let w=Math.atan2(a.x-P.x,P.z-a.z);a.angle=w;a.x+=sin(w)*5*dt;a.z-=cos(w)*5*dt;W.collide(a,.32,a.y);a.y=W.ground(a.x,a.z,a.y+1);poseAt(a,dt,5,a.y);return}
-if(a.plausch>0&&!a.flee){a.plausch-=dt;a.angle+=wrap(Math.atan2(P.x-a.x,a.z-P.z)-a.angle)*Math.min(1,dt*6);poseAt(a,dt,0,a.y,'reden');return}
+if(a.plausch>0&&!a.flee){a.plausch-=dt;a.angle+=wrap(Math.atan2(P.x-a.x,a.z-P.z)-a.angle)*Math.min(1,dt*6);poseAt(a,dt,0,a.y,a.geste||'reden');return}
 let v=a.flee>0?5.6:a.speed;a.t+=v*dt;let q=walkAt(a);if(!q){a.live=false;return}
 if(a.t>q.l){a.t=0;a.i+=a.dir;if(!a.r.pts[a.i+a.dir]){a.dir=-a.dir;a.side=-a.side}q=walkAt(a);if(!q)return}
 let k=Math.min(1,dt*5);a.x+=(q.x-a.x)*k;a.z+=(q.z-a.z)*k;a.angle+=wrap(Math.atan2(q.ux,-q.uz)-a.angle)*k
@@ -228,43 +238,85 @@ P.vy-=20*dt;move(dt,.34)
 if(P.slam&&P.grounded){P.slam=false;pulse(P.x,P.y+.4,P.z,11);boom(.4);P.shake=.4;for(let b of peds)if(d2(b,P)<7&&Math.abs(F.ground(b.x,b.z)-P.y)<3)knock(b,b.x-P.x,b.z-P.z,12)}
 let river=F.riverAt(P.x,P.z,13);if(river&&P.y<river.y-.6&&!trocken(P)){splash();return}
 if(!P.raum)for(let c of traffic)if(c.live&&Math.abs(c.y-P.y)<1.5){let u=sin(c.angle),v=-cos(c.angle),x=P.x-c.x,z=P.z-c.z,lf=x*u+z*v,ls=-x*v+z*u;if(Math.abs(lf)<2.6&&Math.abs(ls)<1.3){let q=ls<0?-1.3:1.3;P.x+=-v*(q-ls);P.z+=u*(q-ls);if(c.speed>7)hurt(12)}}
-hero.x=P.x;hero.z=P.z;hero.down=0;poseAt(hero,dt,P.grounded?hyp(P.vx,P.vz):0,P.y,P.dash>0?'getroffen':P.kampfT>0&&hyp(P.vx,P.vz)<.4?'boxen':null);P.kampfT=enemies.some(e=>e.mensch&&d2(e,P)<8)?1:0
+hero.x=P.x;hero.z=P.z;hero.down=0;poseAt(hero,dt,P.grounded?hyp(P.vx,P.vz):0,P.y,P.dash>0?'getroffen':P.kampfT>0&&hyp(P.vx,P.vz)<.4?'boxen':hero.geste||null);P.kampfT=enemies.some(e=>e.mensch&&d2(e,P)<8)?1:0
 if(tap.KeyX&&P.dash<=0&&P.en>12){P.dash=.35;P.en-=12;let w=a?P.yaw+Math.atan2(s,f):P.yaw+PI;P.vx=sin(w)*11;P.vz=-cos(w)*11;tone(230,.18,.05)}if(P.dash>0)P.dash-=dt
 if((tap.KeyF||tap.JoyX)&&hero.punch<=0){hero.punch=.38;let e=enemies.filter(b=>b.mensch&&d2(b,P)<2.4).sort((a,b)=>d2(a,P)-d2(b,P))[0],t=!P.raum&&!e&&peds.filter(b=>b.live&&!b.ko&&d2(b,P)<2.2)[0];tone(130,.09,.05,'triangle');if(e){hero.angle=Math.atan2(e.x-P.x,P.z-e.z);let n=d2(e,P)||1;e.x+=(e.x-P.x)/n*.5;e.z+=(e.z-P.z)/n*.5;F.collide(e,.34,e.y);geraeusch('schlag');P.shake=.12;hurtFoe(e,24)}else if(t)knock(t,t.x-P.x,t.z-P.z,8)}
 if(tap.KeyQ){if(P.raum)say('Drinnen fliegt nur die Lampe. Erst raus.',2);else if(!anzugBereit()){}else{lift();pulse(P.x,P.y+.4,P.z,6);tone(120,.6,.1,'triangle')}}}
 function splash(){let b=W.safe(P.x,P.z,1);burst(.7,.25,1800);say('Platsch. Die Wupper ist kalt.',2.4);let c=P.car;if(c){c.x=b.x;c.z=b.z;c.y=F.ground(b.x,b.z);c.angle=b.angle;c.speed=0;P.vy=0}else land(b)}
+// Fahrwerte: kraft m/s², vmax m/s, grip/brems/turbo/lenk als Faktor, feder = Härte. Eigene Werte hängen als c.fw am Auto (fahrspass.js)
+const FW={kraft:12.6,vmax:45,grip:1,brems:1,turbo:1,lenk:1,feder:1},GANG=[0,7,14,22,31,42,99],renner=[],GLATT={regen:.92,schnee:.84}
 function wheel(dt){
-let c=P.car,[f,s]=mixed();P.en=clamp(P.en+14*dt,0,100)
-let turbo=(on('ShiftLeft')&&f>0)?1.35:1
-if(f)c.speed+=dt*f*(f*c.speed<0?30:13*turbo*(1-Math.max(0,c.speed)/(40*turbo)));else c.speed*=Math.exp(-dt*.5)
-let hand=on('Space');if(hand)c.speed*=Math.exp(-dt*1.9);c.speed=clamp(c.speed,-10,44)
-c.steer=(c.steer||0)+(s-(c.steer||0))*Math.min(1,dt*9)
-c.angle+=c.steer*dt*Math.sign(c.speed)*Math.min(1,Math.abs(c.speed)/4)*(hand?2.7:2.15-.026*Math.abs(c.speed));c.drift=(c.drift??c.angle)+wrap(c.angle-(c.drift??c.angle))*(1-Math.exp(-dt*(hand?2.4:9)))
-let n=Math.max(1,Math.ceil(Math.abs(c.speed)*dt/.4))
-for(let i=0;i<n;i++){let u=sin(c.drift),v=-cos(c.drift);c.x+=u*c.speed*dt/n;c.z+=v*c.speed*dt/n
-let hit=false;for(let e of [1.2,-1.2]){let q={x:c.x+sin(c.angle)*e,z:c.z-cos(c.angle)*e},ox=q.x,oz=q.z;if(F.collide(q,1,c.y))hit=true
-for(let o of F.parked(q.x,q.z))for(let k of [-1.1,1.1]){let dx=q.x-o.x-o.ux*k,dz=q.z-o.z-o.uz*k,d=hyp(dx,dz);if(d<1.8){q.x+=dx/(d||1)*(1.8-d);q.z+=dz/(d||1)*(1.8-d);hit=true}}
-for(let o of traffic)if(o!==c&&o.live){let dx=q.x-o.x,dz=q.z-o.z,d=hyp(dx,dz);if(d<2.1&&Math.abs(o.y-c.y)<2){q.x+=dx/(d||1)*(2.1-d);q.z+=dz/(d||1)*(2.1-d);o.x-=dx/(d||1)*.35;o.z-=dz/(d||1)*.35;o.speed*=.5;hit=true}}
-c.x+=q.x-ox;c.z+=q.z-oz}
-if(hit){if(Math.abs(c.speed)>6&&!c.bump){burst(.25,.2,1300);P.shake=Math.min(.4,Math.abs(c.speed)*.015);c.bump=.4;c.speed*=.55}else c.speed*=1-Math.min(.5,dt*3/n)}
-if(Math.abs(c.speed)>4)for(let b of peds)if(b.live&&!b.ko){let x=b.x-c.x,z=b.z-c.z,U=sin(c.angle),Z=-cos(c.angle);if(Math.abs(x*U+z*Z)<2.6&&Math.abs(x*Z-z*U)<1.3)knock(b,U*c.speed,Z*c.speed,Math.min(24,7+Math.abs(c.speed)*.6))}}
-c.bump=Math.max(0,(c.bump||0)-dt);seat(c,dt);c.model.visible=true
+let c=P.car,[f,s]=mixed(),w=c.fw||FW,v=Math.abs(c.speed),rw=c.speed<0?-1:1
+if(joy.gas)f=clamp(joy.gas,-1,1);if(axis[0]&&!on('KeyA')&&!on('KeyD'))s*=Math.pow(Math.abs(s),.4)
+// von außen umgesetzt (Auftrag, Wupper, Autopilot): Schwung und Drift vergessen
+if(c.wA!==c.angle||hyp(c.x-(c.wX??1e9),c.z-c.wZ)>6){c.drift=c.angle;c.gier=c.rutsch=c.vy=c.luft=0;c.fe??=c.fv=c.nick=c.roll=0;c.ky=c.y}
+if(c.halt){f=s=0;c.speed=v=0}
+let hand=!!on('Space')&&!c.halt,luft=c.luft>0,glatt=(GLATT[S.welt.wetter]||1)*w.grip
+let turbo=f>0&&(on('ShiftLeft')||on('ShiftRight'))&&P.en>(c.turbo?.5:12);c.turbo=turbo;P.en=clamp(P.en+dt*(turbo?-26/w.turbo:9),0,100)
+// Motor mit Gängen, Bremse, Rollen, Gefälle
+let a=0,g0=c.gang||0;while(g0<5&&v>GANG[g0+1]){g0++;c.schalt=.13}while(g0&&v<GANG[g0]*.8)g0--;c.gang=g0;c.schalt=Math.max(0,(c.schalt||0)-dt)
+if(!luft){
+if(f*c.speed<0&&v>.4)a=Math.sign(f)*Math.abs(f)*27*w.brems*Math.min(1,glatt+.08)
+else if(f>0){let vm=w.vmax*(turbo?1+.2*w.turbo:1),u=(v-GANG[g0])/(GANG[g0+1]-GANG[g0]);a=f*w.kraft*(turbo?1+.42*w.turbo:1)*(1-Math.pow(v/vm,1.7))*(1.1-.2*clamp(u,0,1))*(c.schalt>0?.3:1)}
+else if(f<0)a=f*9*(1-v/11)
+else a=-c.speed*.34-rw*Math.min(v/dt,.9)
+if(!c.halt&&(f||v>1.5))a-=4.6*clamp(c.hang||0,-.4,.4)
+if(hand)a-=rw*Math.min(v/dt,v<7?11:f>0?3.2:7)}
+c.speed=clamp(c.speed+a*dt,-11,70);if(!f&&Math.abs(c.speed)<.15)c.speed=0
+v=Math.abs(c.speed);rw=c.speed<0?-1:1
+// Lenkung: je schneller, desto ruhiger. rutsch 0 = Grip, 1 = Heck kommt
+c.steer=(c.steer||0)+(s-(c.steer||0))*Math.min(1,dt*(s*(c.steer||0)<=0?13:10-.1*v))
+let slip=wrap(c.angle-c.drift),q=Math.abs(slip),R=c.rutsch||0
+if(hand&&v>7&&rw>0)R=Math.min(1,R+dt*7);else R=Math.max(0,R-dt*(q<.2||v<5?4:f>0?.4:1.7))
+c.rutsch=R
+let gegen=c.steer*slip<0,rate=Math.min(2.05,v/3.4,25*glatt/Math.max(v,1))*w.lenk;if((c.klemm-=dt)>0&&f)rate=Math.max(rate,1.2)
+let soll=luft?c.steer*.4:c.steer*rw*rate*(1+R*(gegen?.35:.5));if(R&&!luft){if(!gegen)soll*=1-Math.min(1,Math.pow(q/1.0,2));soll-=slip*R*(f>0?.25:1.1)}
+c.gier+=(soll-c.gier)*(1-Math.exp(-dt*(luft?2:14-6*R)));c.angle+=c.gier*dt
+{slip=wrap(c.angle-c.drift);let m=(31-19*R)*glatt/Math.max(v,3)*(luft?.4:1),zug=clamp(slip*(10-8*R),-m,m);c.drift+=Math.abs(zug*dt)>Math.abs(slip)?slip:zug*dt;if(R&&!luft)c.speed*=1-dt*R*sin(Math.min(q,1.57))**2*(f>0?.5:1.1)}
+// Strecke in kleinen Schritten, Wände werden gestreift
+let n=Math.max(1,Math.ceil(Math.abs(c.speed)*dt/.4)),stoss=0
+for(let i=0;i<n;i++){let u=sin(c.drift),z0=-cos(c.drift);c.x+=u*c.speed*dt/n;c.z+=z0*c.speed*dt/n
+let px=0,pz=0,wand=false,auto=null;for(let e of [1.2,-1.2]){let q={x:c.x+sin(c.angle)*e,z:c.z-cos(c.angle)*e},ox=q.x,oz=q.z;if(F.collide(q,1,c.y))wand=true
+for(let o of F.parked(q.x,q.z))for(let k of [-1.1,1.1]){let dx=q.x-o.x-o.ux*k,dz=q.z-o.z-o.uz*k,d=hyp(dx,dz);if(d<1.8&&c.y<F.height(o.x,o.z)+1.4){q.x+=dx/(d||1)*(1.8-d);q.z+=dz/(d||1)*(1.8-d)}}
+for(let l of [traffic,renner])for(let o of l)if(o!==c&&o.live){let dx=q.x-o.x,dz=q.z-o.z;if(Math.abs(dx)>2.1||Math.abs(dz)>2.1)continue;let d=hyp(dx,dz);if(d<2.1&&Math.abs(o.y-c.y)<1.6){q.x+=dx/(d||1)*(2.1-d);q.z+=dz/(d||1)*(2.1-d);o.x-=dx/(d||1)*.35;o.z-=dz/(d||1)*.35;auto=o}}
+px+=q.x-ox;pz+=q.z-oz}
+c.x+=px;c.z+=pz;let l=hyp(px,pz)
+if(l>1e-4){if(v<5)c.klemm=.3;px/=l;pz/=l;let vx=sin(c.drift)*c.speed,vz=-cos(c.drift)*c.speed,vn=vx*px+vz*pz
+if(vn<0&&auto){let u=sin(auto.angle),w0=-cos(auto.angle),vo=(auto.speed||0)*(u*px+w0*pz),rel=vn-vo;if(rel<0){stoss=Math.max(stoss,-rel);auto.rempler=1;auto.speed=clamp((auto.speed||0)+rel*.85*(u*px+w0*pz),0,30);auto.x+=px*rel*.03;auto.z+=pz*rel*.03;c.speed*=1-Math.min(.35,-rel/hyp(vx,vz,1)*.4);c.angle+=clamp((pz*sin(c.angle)+px*cos(c.angle))*.02,-.02,.02)}}
+else if(vn<0){let vv=hyp(vx,vz)||1,k=1-Math.min(.3,-vn/vv*.28);stoss=Math.max(stoss,-vn);vx=(vx-px*vn*1.12)*k;vz=(vz-pz*vn*1.12)*k
+let r=vx*sin(c.angle)-vz*cos(c.angle)<0?-1:1,nv=hyp(vx,vz);c.speed=nv*r;if(nv>.3){c.drift=Math.atan2(vx*r,-vz*r);if(-vn/vv<.85)c.angle+=clamp(wrap(c.drift-c.angle),-.09,.09)}}}
+else if(wand)c.speed*=.98}
+if(stoss>3.5&&!c.bump){burst(.12+stoss*.012,Math.min(.24,.05+stoss*.014),900+stoss*40);P.shake=Math.min(.45,stoss*.022);c.bump=.35;c.stoss=stoss}
+else if(stoss>.4&&v>6&&Math.random()<dt*14)burst(.06,.035,2600,0,'bandpass')
+v=Math.abs(c.speed)
+if(v>4&&!luft)for(let b of peds)if(b.live&&!b.ko){let x=b.x-c.x,z=b.z-c.z,U=sin(c.angle),Z=-cos(c.angle);if(Math.abs(x*U+z*Z)<2.6&&Math.abs(x*Z-z*U)<1.3)knock(b,U*c.speed,Z*c.speed,Math.min(24,7+v*.6))}
+c.bump=Math.max(0,(c.bump||0)-dt)
+// Höhe: rollt mit, hebt an Kuppen und Treppen ab, landet auf den Federn
+let b=boden(c),vg=clamp((b.g-c.y)/dt,-v*.6-1,v*.42+1)
+c.hang=(b.yf-b.yb)/3*(Math.abs(b.yf-b.yb)<2.4?1:0)
+if(luft){c.luft+=dt;c.vy-=17*dt;c.y+=c.vy*dt;if(c.y<=b.g){let h=Math.max(0,vg-c.vy);c.y=b.g;c.fv-=Math.min(3.2,h*.34);c.sprung={zeit:c.luft,weite:hyp(c.x-c.ax,c.z-c.az),hart:h};c.luft=0;c.vy=vg;if(h>5){c.speed*=1-Math.min(.22,(h-5)*.025);burst(.22,Math.min(.24,h*.02),420);P.shake=Math.max(P.shake,Math.min(.4,h*.028))}}}
+else if(b.g<c.y-.3||v>9&&c.vy-vg>2.7){c.luft=dt;c.ax=c.x;c.az=c.z;c.vy=clamp(c.vy,0,5.5)-17*dt;c.y=Math.max(b.g,c.y+c.vy*dt)}
+else{let alt=c.vy;c.y=b.g;c.vy+=(vg-c.vy)*Math.min(1,dt*16);c.fv-=clamp((c.vy-alt)*.12,-.3,.3)}
+seat(c,dt,b,c.luft>0?clamp(Math.atan2(c.vy,Math.max(v,6))*.7,-.45,.4):undefined);c.model.visible=true
+// Federn: Nicken, Wanken, Einfedern
+let k=Math.min(1,dt*7),h=w.feder,o=c.model.children[0];c.fv+=(-150*h*c.fe-13*c.fv)*dt;c.fe=clamp(c.fe+c.fv*dt,-.15,.1);c.nick+=(clamp(a*.0042,-.085,.05)/h-c.nick)*k;c.roll+=(clamp(c.gier*c.speed*.0036,-.1,.1)/h-c.roll)*k;o.position.y=c.fe;o.rotation.x=c.nick+c.fv*.03;o.rotation.z=c.roll
+c.wA=c.angle;c.wX=c.x;c.wZ=c.z
 let river=F.riverAt(c.x,c.z,12);if(river&&c.y<river.y-.8&&!trocken(c))splash()
 P.x=c.x;P.z=c.z;P.y=c.y;P.vx=sin(c.drift)*c.speed;P.vz=-cos(c.drift)*c.speed
-if(P.look<=0){P.yaw+=wrap(c.angle-P.yaw)*(1-Math.exp(-dt*4.5));P.pitch+=(.17-P.pitch)*dt*3}
-if(tap.KeyQ&&anzugBereit())lift()}
-function ride(dt){let t=P.train,p=W.onRail(t.s,t.dir*2);P.x=p.x;P.z=p.z;P.y=p.y-3;P.vx=p.ux*t.dir*t.v;P.vz=p.uz*t.dir*t.v
+c.zug=(c.zug||0)+(clamp(a,-20,18)*.045-(c.zug||0))*Math.min(1,dt*3.2);c.ky=clamp(c.ky+(c.y-c.ky)*Math.min(1,dt*(c.luft>0?5:13)),c.y-1,c.y+1.6)
+if(P.look<=0){P.yaw+=wrap(c.angle-wrap(c.angle-c.drift)*.5-P.yaw)*(1-Math.exp(-dt*(4.6-1.4*c.rutsch)));P.pitch+=(.17-clamp(c.hang,-.3,.3)*.3-P.pitch)*dt*3}
+if(tap.KeyQ&&!c.halt&&anzugBereit())lift()}
+function ride(dt){let t=P.train,p=W.onRail(t.s,W.gleis(t.s,t.dir));P.x=p.x;P.z=p.z;P.y=p.y-3;P.vx=p.ux*t.dir*t.v;P.vz=p.uz*t.dir*t.v
 if(P.look<=0)P.yaw+=wrap(Math.atan2(p.ux*t.dir,-p.uz*t.dir)-P.yaw)*Math.min(1,dt*1.6)
 if(tap.KeyV)P.aussen=!P.aussen
 if(tap.KeyQ&&anzugBereit()){lift();say('Absprung!',1.2)}}
 // ---------- Schwebebahn-Betrieb ----------
-for(let i=0;i<14;i++){let t=W.createTrain();trains.push({...t,s:80+i*(W.railLength-160)/14,dir:i%2?1:-1,v:0,wait:0,next:null})}
+for(let i=0;i<14;i++){let t=W.createTrain();trains.push({...t,s:80+i*(W.railLength-200)/14,dir:i%2?1:-1,v:0,wait:0,next:null})}
 function runTrains(dt){
 for(let t of trains){
 let sicht=d2(W.onRail(t.s),mitte)<1800;t.g.visible=sicht;if(!S.welt.strom&&!movie){t.v=0;if(sicht)t.place(t.s,t.dir*2,t.dir);continue}
-if(t.wait>0){t.wait-=dt;t.v=0}else{let st=W.stations.filter(s=>(s.s-t.s)*t.dir>.5&&s!==t.last).sort((a,b)=>Math.abs(a.s-t.s)-Math.abs(b.s-t.s))[0],d=st?Math.abs(st.s-t.s):1e9,want=Math.min(17,Math.max(1.2,d*.32));t.v+=clamp(want-t.v,-6*dt,2.6*dt);t.s+=t.dir*t.v*dt
-if(st&&d<1){t.wait=t===P.train?7:4.5;t.last=st;t.at=st;if(t===P.train)say(st.name+' · E aussteigen',4)}else if(!t.last||Math.abs(t.last.s-t.s)>14)t.at=null}
-if(t.s<16&&t.dir<0||t.s>W.railLength-16&&t.dir>0){t.dir=-t.dir;t.last=null}
+if(t.wait>0){t.wait-=dt;t.v=0}else{let st=W.stations.filter(s=>(s.s-t.s)*t.dir>0&&s!==t.last).sort((a,b)=>Math.abs(a.s-t.s)-Math.abs(b.s-t.s))[0],d=st?Math.abs(st.s-t.s):1e9,want=Math.min(17,.12+Math.sqrt(3*d)),ende=st===W.stations[0]||st===W.stations.at(-1),vor=trains.some(o=>{let q=(o.s-t.s)*t.dir;return o!==t&&q>0&&(o.dir===t.dir?q<34:ende&&q<95&&Math.abs(o.s-st.s)<52)});if(vor)want=0;t.v+=clamp(want-t.v,-6*dt,2.6*dt);t.s+=t.dir*Math.min(d,t.v*dt)
+if(st&&Math.abs(st.s-t.s)<.02){t.s=st.s;if(st===W.stations[0]&&t.dir<0||st===W.stations.at(-1)&&t.dir>0)t.dir=-t.dir;t.v=0;t.wait=t===P.train?7:4.5;t.last=st;t.at=st;if(t===P.train)say(st.name+' · E aussteigen',4)}else if(!t.last||Math.abs(t.last.s-t.s)>14)t.at=null}
 if(sicht)t.place(t.s,t.dir*2,t.dir)}}
 
 // ---------- Orte, Kronen, Kurierjobs ----------
@@ -277,7 +329,7 @@ if(!S.anzugAus)return true;if(Q?.brauchtFlug?.()||amAuto()||beimSchrank()){anzie
 const rico=passant(),ricoAt=W.safe(196,1262,0);rico.x=ricoAt.x;rico.z=ricoAt.z;rico.y=W.ground(rico.x,rico.z);rico.angle=PI
 const crownsAt=KRONEN.map(([name,x,z],i)=>({name,x,z,i}))
 for(let c of crownsAt){let g=group(scene);cyl(g,0xffc928,0,0,0,.62,.3,14,1);for(let j=0;j<5;j++){let a=j*TAU/5;cyl(g,0xffc928,sin(a)*.55,.42,cos(a)*.55,.2,.7,5,.05)}cyl(g,flat(0xfff0a0),0,0,0,.4,.5,10);bake(g);g.scale.setScalar(1.7);c.g=g;c.y=W.floor(c.x,c.z,1e4)+2.2;g.position.set(c.x,c.y,c.z)}
-const rings=[hoop(),hoop(),hoop()],mark=new T.Mesh(new T.CylinderGeometry(1,1,60,28,1,true),flat(0xffdc39,null,{transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false}));scene.add(mark);mark.visible=false
+const rings=[hoop(),hoop(),hoop()],mark=new T.Mesh(new T.CylinderGeometry(1,1,60,28,1,true),flat(0xffdc39,null,{transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false,alphaMap:texture(4,256,c=>{let g=c.createLinearGradient(0,256,0,0);g.addColorStop(0,'#fff');g.addColorStop(.12,'#bbb');g.addColorStop(.45,'#555');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,4,256)})}));scene.add(mark);mark.visible=false
 const goal=()=>P.raum?Q?.zielDrin?.()||null:Q?.ziel?.()||(job?{x:job.to.x,z:job.to.z,y:W.ground(job.to.x,job.to.z)}:null)
 // Weihnachtsmärkte: Buden, Baum, Lichter, Leute
 const maerkte=[],budenRund=[],lichtB=flat(0xffd27a),lichtR=flat(0xff5a4a),lichtG=flat(0x6dff9a)
@@ -313,9 +365,10 @@ tornister.visible=!!S.flags.anzug&&!S.anzugAus
 if(tap.KeyH&&P.mode==='foot'&&S.flags.anzug){if(S.anzugAus)anzugBereit();else anziehen(false)}
 if(P.raum&&S.anzugAus&&beimSchrank()&&tap.KeyQ){anzugBereit();tap.KeyQ=0}
 if(Q?.aktion?.())return
+if(rufe('zuerst'))return
 if(P.mode==='car'){if(Math.abs(P.car.speed)<7){act('Aussteigen');if(tap.KeyE){let c=P.car,o={x:c.x-cos(c.angle)*1.9,z:c.z-sin(c.angle)*1.9};leave();W.collide(o,.35,c.y);P.mode='foot';P.x=o.x;P.z=o.z;P.vx=P.vz=P.vy=0;P.y=W.floor(o.x,o.z,c.y+.5);tap.KeyE=0;geraeusch('tuer')}}
 if(tap.KeyR){let t=radio(++S.sender);say('♪ '+t.name,2.5)}return}
-if(P.mode==='bahn'){let t=P.train;if(t.wait>0&&t.at){act('Aussteigen · '+t.at.name);if(tap.KeyE){let q=W.onRail(t.s,t.dir*9);land(W.safe(q.x,q.z))}}return}
+if(P.mode==='bahn'){let t=P.train;if(t.wait>0&&t.at){act('Aussteigen · '+t.at.name);if(tap.KeyE){land(W.ausstieg(t.at,t.dir))}}return}
 if(P.mode!=='foot')return
 if(P.raum){let R=P.raum;if(hyp(R.ausgang.x-P.x,R.ausgang.z-P.z)<1.7){act('Rausgehen');if(tap.KeyE)raus();return}
 let a=bewohner.filter(a=>d2(a,P)<2.3).sort((a,b)=>d2(a,P)-d2(b,P))[0];if(a){let w=a===bewohner[0]&&a.id==='passant';act(w?'Bestellen · 3 €':'Reden · '+(LEUTE[a.id]?.name||'Gast'));if(tap.KeyE){a.angle=Math.atan2(P.x-a.x,a.z-P.z);plaudern(a,w?'wirt':a.id);if(w&&S.cash>=3){S.cash-=3;P.hp=P.en=100;geraeusch('kasse')}tap.KeyE=0}}return}
@@ -324,11 +377,11 @@ for(let id in RAEUME){let t=tueren[id];if(t&&d2(t,P)<2.4&&Math.abs(t.y-P.y)<3){a
 if(!Q?.aktiv&&!job&&d2(P,rico)<3.2){act('Kurierjob annehmen');if(tap.KeyE){let to=stelle(pick(Object.keys(ORTE).filter(k=>{let d=hyp(ORTE[k][1]-P.x,ORTE[k][2]-P.z);return d>350&&d<3500}))),d=W.route(P,to)?.length||d2(to,P)*1.5;job={to,t:Math.round(d/11+26),pay:Math.round(d*.25/10)*10};say('Rico: „'+pick(['Heiß und fettig, also gib Gas.','Frag nicht, was drin ist. Es ist Pizza.','Der Kunde zahlt gut und wartet schlecht.'])+'“',3.4);tap.KeyE=0;return}}
 let c=traffic.filter(c=>c.live&&d2(c,P)<3.6&&Math.abs(c.y-P.y)<2).sort((a,b)=>d2(a,P)-d2(b,P))[0]
 if(c){act('Einsteigen');if(tap.KeyE){if(!c.stolen&&c!==getaway)wanted(1);einsteigen(c)}return}
-for(let s of W.stations){let q=W.onRail(s.s);if(hyp(q.x-P.x,q.z-P.z)<34){if(!S.welt.strom){act('Kein Strom · Die Schwebebahn steht');return}act('Schwebebahn nehmen · '+s.name);if(tap.KeyE){let t=trains.reduce((a,b)=>Math.abs(a.s-s.s)<Math.abs(b.s-s.s)?a:b);t.s=s.s;t.last=t.at=s;t.wait=2.5;t.v=0;P.train=t;P.mode='bahn';P.look=0;let r=W.onRail(t.s);P.yaw=Math.atan2(r.ux*t.dir,-r.uz*t.dir);say('Nächste Fahrt ab '+s.name+' · Q springt ab',3)}return}}
+{let nah=W.haltBei(P.x,P.z),s=nah?.st;if(s){if(!S.welt.strom){act('Kein Strom · Die Schwebebahn steht');return}act('Schwebebahn nehmen · '+s.name);if(tap.KeyE){let v=nah.v,ri=s===W.stations[0]?1:s===W.stations.at(-1)?-1:v,t=trains.filter(t=>t.dir===ri).reduce((a,b)=>Math.abs(a.s-s.s)<Math.abs(b.s-s.s)?a:b);t.s=s.s;t.last=t.at=s;t.wait=2.5;t.v=0;P.train=t;P.mode='bahn';P.look=0;let r=W.onRail(t.s);P.yaw=Math.atan2(r.ux*t.dir,-r.uz*t.dir);say('Richtung '+(t.dir>0?'Oberbarmen':'Vohwinkel')+' ab '+s.name+' · Q springt ab',3)}return}}
 let a=peds.filter(a=>a.live&&!a.ko&&a.flee<=0&&d2(a,P)<2.1&&Math.abs(a.y-P.y)<2)[0];if(a){act('Anquatschen');if(tap.KeyE){a.plausch=3.5;plaudern(a,S.welt.strom?'passant':pick(['passant','dunkel']));tap.KeyE=0}return}
 let bu=markt()?.buden.find(b=>d2(b,P)<3.4);if(bu){act(bu.was+' · 4 €');if(tap.KeyE){tap.KeyE=0;if(S.cash<4)say('Nicht genug Geld.',1.5);else{S.cash-=4;P.hp=P.en=100;geraeusch('kasse');say(pick(['Heiß! Heiß! Heiß! … Geil.','Schmeckt wie früher.','Drei Kilo Puderzucker, null Reue.','Frohe Weihnachten, sagt der Mann in der Bude.']),2.4)}}return}
-if(frameNo%6===0){vorLaden=null;for(let w=0;w<8;w++){let x=P.x+sin(w*PI/4)*1.7,z=P.z-cos(w*PI/4)*1.7,b=W.houseAt(x,z,P.y);if(b?.shop){vorLaden={b,angle:w*PI/4+PI};break}}}
-if(vorLaden){let n=(vorLaden.b.shop-1)%15;act('Reingehen · '+ladenName[n]);if(tap.KeyE){enter(laden[n],{x:P.x,z:P.z,angle:vorLaden.angle},ladenName[n]);tap.KeyE=0}}}
+if(frameNo%6===0)vorLaden=W.ladenTuer(P.x,P.z,P.y)
+if(vorLaden){let n=(vorLaden.b.shop-1)%15;act('Reingehen · '+ladenName[n]);if(tap.KeyE){enter(laden[n],vorLaden,ladenName[n]);tap.KeyE=0}}}
 let vorLaden=null
 function plaudern(a,id){let l=(PLAUDERN[id]||PLAUDERN.passant).filter(z=>S.flags.anzug||!/Anzug|flieg/i.test(z));a.nr=(a.nr??Math.random()*l.length|0)+1;untertitel(LEUTE[id]?.name&&id!=='passant'?id:null,l[a.nr%l.length]);a.spricht=true;setTimeout(()=>a.spricht=false,2400);piepsen(id)}
 function einsteigen(c){P.car=c;P.mode='car';c.live=c.stolen=true;c.drift=c.angle;c.speed=0;P.yaw=c.angle;P.look=0;geraeusch('tuer')}
@@ -379,7 +432,7 @@ function waehle(i){let m=movie;if(!m?.wahl||m.t<.35||$('wahl').children[i]?.disa
 const filmAus={zeit:-9,ort:{}}
 function filmEnde(){let m=movie;movie=null;filmAus.zeit=time;{let [a,...b]=m.key.split(':'),o=b.join(':');filmAus.ort=a==='r'?{raum:o}:a==='o'?{ort:o}:P.raum?{raum:P.raum.id}:{}}for(let a of m.cast.values())a.model.visible=false;if(m.R&&m.R!==P.raum)m.R.g.visible=false;hero.sitz=0;if(!enemies.some(e=>e.boss))boss.visible=false;document.body.className='';$('film').hidden=true;$('blitz').style.opacity=0;for(let a of bewohner)a.model.visible=!!P.raum;for(let a of begleiter)a.weg=true;blende(.25)}
 function next(alles){let m=movie;if(!m||m.wahl||m.t<.2)return;if(!alles&&m.t<m.voll.length/62){m.t=m.voll.length/62;return}if(!alles&&++m.i<m.list.length)show();else{filmEnde();m.done();if(!movie&&ready)fang()}}
-const fang=()=>{try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}}
+const fang=()=>{if(WESTEND.mausFrei)return;try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}}
 $('next').onclick=()=>{wake();next()};$('skip').onclick=()=>next(true)
 function film(dt){
 let m=movie,s=m.list[m.i],R=m.R,zeit=s.effekt==='zeitlupe'?.35:1;m.t+=dt;let u=m.t,B=m.base,sp=m.sp
@@ -415,66 +468,61 @@ let x=o.x+sin(w)*l,z=o.z+cos(w)*l;camera.position.set(x,Math.max(o.y+38,W.floor(
 let camLen=5
 const BUG=14
 function chase(dt){
-let m=P.mode,len=m==='air'?7+P.lean*1.6+(P.boost?2:0):m==='car'?7.4+Math.abs(P.car.speed)*.05:m==='bahn'?17:P.raum?2.5:3.7,h=m==='air'?2.1:m==='car'?1.7:m==='bahn'?1:1.5,off=m==='foot'?.5:0
-if(m==='bahn'){let t=P.train,q=W.onRail(t.s+t.dir*(P.aussen?-9:BUG),P.aussen?t.dir*-11:0);camera.position.set(q.x,q.y+(P.aussen?1.5:-2.7)+sin(time*1.7)*.02,q.z);camera.rotation.order='YXZ';camera.rotation.set(-(P.pitch-.05),-P.yaw+(P.aussen?t.dir*-.42*t.dir:0),0);let f=P.aussen?62:72;if(Math.abs(f-camera.fov)>.05){camera.fov=f;camera.updateProjectionMatrix()}hero.model.visible=suit.root.visible=false;return}
-let base={x:P.x+cos(P.yaw)*off,y:P.y+h,z:P.z+sin(P.yaw)*off},cp=cos(P.pitch),to={x:base.x-sin(P.yaw)*cp*len,y:base.y+sin(P.pitch)*len,z:base.z+cos(P.yaw)*cp*len}
+let m=P.mode,len=m==='air'?7+P.lean*1.6+(P.boost?2:0):m==='car'?7+Math.abs(P.car.speed)*.045+(P.car.zug||0):m==='bahn'?17:P.raum?2.5:3.7,h=m==='air'?2.1:m==='car'?1.7:m==='bahn'?1:1.5,off=m==='foot'?.5:0
+if(m==='bahn'){let t=P.train,q=W.onRail(t.s+t.dir*(P.aussen?-9:BUG),P.aussen?t.dir*-11:0);
+if(P.aussen){// Außenkamera: rückt vor Häusern ans Gerüst heran und steigt dabei höher
+let o=W.onRail(t.s-t.dir*9,0),von={x:o.x,y:o.y+4,z:o.z},k=1;for(let e=1;e>.15;e-=.12){let z={x:o.x+(q.x-o.x)*e,y:o.y+1.5+(1-e)*4.5,z:o.z+(q.z-o.z)*e};if(W.ray(von,z,1.2,1)===1){k=e;break}k=0}
+t.kam=t.kam===undefined||k<t.kam?k:t.kam+(k-t.kam)*Math.min(1,dt*1.5);k=t.kam;q={x:o.x+(q.x-o.x)*k,y:o.y+(1-k)*4.5,z:o.z+(q.z-o.z)*k};let b=W.deckAt(q.x,q.z);if(b>q.y+.6&&b<q.y+3.5)q.y=b+.7}
+camera.position.set(q.x,q.y+(P.aussen?1.5:-2.7)+sin(time*1.7)*.02,q.z);camera.rotation.order='YXZ';camera.rotation.set(-(P.pitch-.05),-P.yaw+(P.aussen?t.dir*-.42*t.dir:0),0);let f=P.aussen?62:72;if(Math.abs(f-camera.fov)>.05){camera.fov=f;camera.updateProjectionMatrix()}hero.model.visible=suit.root.visible=false;return}
+let base={x:P.x+cos(P.yaw)*off,y:(m==='car'?P.car.ky??P.y:P.y)+h,z:P.z+sin(P.yaw)*off},cp=cos(P.pitch),to={x:base.x-sin(P.yaw)*cp*len,y:base.y+sin(P.pitch)*len,z:base.z+cos(P.yaw)*cp*len}
 let k=F.ray(base,to,.25,.3)*len;camLen=k<camLen?k:camLen+(k-camLen)*Math.min(1,dt*5);let l=Math.max(.4,camLen)
 camera.position.set(base.x-sin(P.yaw)*cp*l,Math.max(base.y+sin(P.pitch)*l,(P.raum?P.raum.y:W.ground(to.x,to.z,base.y+1))+.25),base.z+cos(P.yaw)*cp*l)
 if(P.shake>0){P.shake-=dt;camera.position.x+=P.shake*.3*sin(time*157);camera.position.y+=P.shake*.25*cos(time*132)}
 camera.rotation.order='YXZ';camera.rotation.set(-P.pitch,-P.yaw,0)
-let fov=(innerWidth<innerHeight?74:62)+(P.boost&&m==='air'?16:0)+(m==='car'?Math.abs(P.car.speed)*.28:0);if(Math.abs(fov-camera.fov)>.05){camera.fov+=(fov-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix()}
+let fov=(innerWidth<innerHeight?74:62)+(P.boost&&m==='air'?16:0)+(m==='car'?Math.abs(P.car.speed)*.3+(P.car.turbo?7:0):0);if(Math.abs(fov-camera.fov)>.05){camera.fov+=(fov-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix()}
 hero.model.visible=m==='foot'&&l>.8;suit.root.visible=m==='air';if(m==='air')suit.animate({x:P.x,y:P.y-.1,z:P.z,heading:P.heading,lean:P.lean*.8,bank:P.bank,roll:P.roll,boost:P.boost,shoot:P.shoot},time)}
 
 // ---------- Himmel, Wetter, Licht ----------
 sky.visible=false
 const hu={zenit:{value:new T.Color()},rand:{value:new T.Color()},glut:{value:new T.Color()},wolke:{value:new T.Color()},sonne:{value:V(.25,.2,-1).normalize()},nacht:{value:0},dicht:{value:.5},zeit:{value:0}}
-const himmel=new T.Mesh(new T.SphereGeometry(880,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:hu,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;uniform vec3 zenit,rand,glut,wolke,sonne;uniform float nacht,dicht,zeit;
-float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n2(p);p=p*2.03+17.;a*=.5;}return s;}
-void main(){vec3 v=normalize(d);float h=max(v.y,0.),s=max(dot(v,sonne),0.);vec3 c=mix(rand,zenit,pow(smoothstep(0.,.75,h),.6));c+=glut*(pow(s,6.)*.45+pow(s,40.)*.6)*(1.-h);
-c+=vec3(1.,.93,.78)*smoothstep(.9994,.9997,s)*(1.-nacht)*3.*(1.-smoothstep(.75,1.,dicht));c+=vec3(.75,.8,.9)*smoothstep(.9996,.9998,max(dot(v,normalize(vec3(-.4,.55,-.7))),0.))*nacht*1.4;
-vec2 g=floor(v.xz/(h+.4)*170.);c+=step(.9965,h2(g))*nacht*smoothstep(.05,.3,h)*(.4+.6*h2(g+3.))*(1.-smoothstep(.5,.9,dicht));
-vec2 p=v.xz/(h+.12)*1.5+zeit*.004;float f=fb(p*1.6),k=smoothstep(1.-dicht,1.35-dicht*.6,f+.22)*smoothstep(0.,.13,h);float l=fb(p*1.6+sonne.xz*.12);c=mix(c,wolke*(1.+.55*(f-l))+glut*.25*s,k*.86);
-gl_FragColor=vec4(c,1.);
-#include <colorspace_fragment>
-}`}));himmel.renderOrder=-3;himmel.frustumCulled=false;scene.add(himmel)
+const himmel=himmelBau(hu);scene.add(himmel)
 const hemi=scene.children.find(o=>o.isHemisphereLight),strahler=new T.SpotLight(0xfff0d2,0,70,.62,.6,1.2);scene.add(strahler,strahler.target)
 const warm1=new T.PointLight(0xffb45a,0,42,1.3);scene.add(warm1)
-const Z={tag:{zenit:0x2f74c8,rand:0xbfdcf0,glut:0x807050,wolke:0xffffff,sonne:[.5,.78,-.55],sun:3.4,sc:0xfff3df,hemi:1.55,hc:0xe6f1ff,gc:0x8d8a80,fog:0xc4d8e6,nacht:0,fenster:.12},abend:{zenit:0x24508c,rand:0xf7b07a,glut:0xff8a3c,wolke:0xf0a08a,sonne:[.42,.36,-.84],sun:3.1,sc:0xffc78a,hemi:1.2,hc:0xffe6d8,gc:0x8a83a0,fog:0xe3b698,nacht:0,fenster:.75},nacht:{zenit:0x060b1c,rand:0x1c2a4a,glut:0x101828,wolke:0x1a2234,sonne:[-.4,.55,-.7],sun:.55,sc:0x9db8ff,hemi:.62,hc:0x7f9ae0,gc:0x3a3a50,fog:0x141d33,nacht:1,fenster:1.5}}
+const Z={tag:{zenit:0x2a6cc4,rand:0xb4d2ea,glut:0x807050,wolke:0xf6f8fc,sonne:[.5,.62,-.55],sun:5.4,sc:0xfff0da,hemi:1.55,hc:0xe6f1ff,gc:0x8d8a80,fog:0xc4d8e6,nacht:0,fenster:.10,lampe:0,hell:.92,dunst:.00024},abend:{zenit:0x365c8c,rand:0xe8aa74,glut:0xff8a3a,wolke:0xdcae92,sonne:[.42,.27,-.84],sun:5.6,sc:0xffb067,hemi:1.2,hc:0xffe6d8,gc:0x8a83a0,fog:0xe3b698,nacht:0,fenster:.75,lampe:.55,hell:1.02,dunst:.00042},nacht:{zenit:0x070d22,rand:0x1d2a48,glut:0x10182c,wolke:0x222a3c,sonne:[-.4,.55,-.7],sun:.55,sc:0x9db8ff,hemi:.62,hc:0x7f9ae0,gc:0x3a3a50,fog:0x141d33,nacht:1,fenster:1.5,lampe:1.5,hell:1.75,dunst:.0003}}
 const LN={f:.0003,fen:.7,sun:3,hemi:1.2,dunkel:0},farben=['zenit','rand','glut','wolke'],regenM=(()=>{let g=new T.BufferGeometry(),v=[];for(let i=0;i<1400;i++){let x=(Math.random()-.5)*44,y=Math.random()*24,z=(Math.random()-.5)*44;v.push(x,y,z,x+.05,y+.75,z)}g.setAttribute('position',new T.Float32BufferAttribute(v,3));let m=new T.LineSegments(g,new T.LineBasicMaterial({color:0xaec6da,transparent:true,opacity:.35,fog:false}));m.frustumCulled=false;m.visible=false;scene.add(m);return m})()
 const schneeM=(()=>{let g=new T.BufferGeometry(),v=[];for(let i=0;i<2600;i++){let x=(Math.random()-.5)*40,y=Math.random()*18,z=(Math.random()-.5)*40;v.push(x,y,z);if(y<6)v.push(x,y+18,z)}g.setAttribute('position',new T.Float32BufferAttribute(v,3));let m=new T.Points(g,new T.PointsMaterial({map:texture(32,32,c=>{let g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.5,'#ffffffcc');g.addColorStop(1,'#fff0');c.fillStyle=g;c.fillRect(0,0,32,32)}),size:.07,transparent:true,depthWrite:false,fog:false}));m.frustumCulled=false;m.visible=false;scene.add(m);return m})()
 let sofort=true
 function welt(w={}){let alt=S.welt.strom;Object.assign(S.welt,w);if(w.strom!==undefined&&w.strom!==alt&&ready){geraeusch(w.strom?'strom_an':'strom_aus');if(!w.strom)say('Stromausfall.',2.5)}if(P.raum)P.raum.licht(S.welt.strom);let r=S.welt.wetter==='regen';geraeusch('regen',r&&!P.raum);schirme(r);if(!ready)sofort=true}
 const c1=new T.Color()
 function wetter(dt){let R=movie?movie.R:P.raum,z=Z[S.welt.zeit]||Z.abend,w=S.welt.wetter,k=sofort?1:1-Math.exp(-dt*1.6);sofort=false
-for(let f of farben){c1.set(z[f]);if(w!=='klar')c1.lerp(new T.Color(S.welt.zeit==='nacht'?0x10141d:0x8d97a0),.72);hu[f].value.lerp(c1,k)}
+for(let f of farben){c1.set(z[f]);if(w!=='klar')c1.lerp(new T.Color(S.welt.zeit==='nacht'?0x10141d:S.welt.zeit==='tag'?0x8d97a0:0x646c78),.78);hu[f].value.lerp(c1,k)}
 hu.sonne.value.lerp(V(...z.sonne).normalize(),k).normalize();hu.nacht.value+=(z.nacht*(S.welt.strom?.6:1.3)-hu.nacht.value)*k;hu.dicht.value+=((w==='klar'?.42:1)-hu.dicht.value)*k;hu.zeit.value=time
-c1.set(z.fog);if(w!=='klar')c1.lerp(new T.Color(S.welt.zeit==='nacht'?0x141a24:0xa3acb3),.75);scene.fog.color.lerp(c1,k);scene.fog.density+=((R?0:w==='nebel'?.0055:w==='regen'||w==='schnee'?.0011:.00019)-scene.fog.density)*(R||scene.fog.density===0?1:k)
+c1.set(z.fog);if(w!=='klar')c1.lerp(new T.Color(S.welt.zeit==='nacht'?0x141a24:S.welt.zeit==='tag'?0xa3acb3:0x737a85),.8);scene.fog.color.lerp(c1,k);scene.fog.density+=((R?0:w==='nebel'?.0055:w==='regen'||w==='schnee'?.0011:.00019)-scene.fog.density)*(R||scene.fog.density===0?1:k)
 let trueb=w==='klar'?1:.35,an=S.welt.strom?1:0;LN.sun+=((R?0:z.sun*trueb)-LN.sun)*(R?1:k);LN.hemi+=((R?(an?1.35:.5):z.hemi*(w==='klar'?1:1.15)*(an||!z.nacht?1:.8))-LN.hemi)*(R?1:k);sun.intensity=LN.sun;hemi.intensity=LN.hemi;sun.color.set(z.sc);hemi.color.set(R?0xfff0dd:z.hc);hemi.groundColor.set(R?0x9a8878:z.gc)
-W.licht.value+=(z.fenster*an-W.licht.value)*Math.min(1,k*3);W.lampen.color.setHex(an&&S.welt.zeit!=='tag'?0xffdc9a:0x6a675f)
-let nacht=S.welt.zeit==='nacht'||!an&&S.welt.zeit!=='tag';if(!R&&!movie&&nacht&&(P.mode==='car'||P.mode==='foot')){let c=P.mode==='car',a=c?P.car.angle:P.yaw;strahler.intensity=c?160:60;strahler.position.set(P.x+sin(a)*(c?2:.3),P.y+(c?.9:1.6),P.z-cos(a)*(c?2:.3));strahler.target.position.set(P.x+sin(a)*20,P.y+(c?-.6:.6-P.pitch*14),P.z-cos(a)*20)}else strahler.intensity=0
+W.licht.value+=(z.fenster*an-W.licht.value)*Math.min(1,k*3);W.lampen.color.setHex(an&&S.welt.zeit!=='tag'?0xffcf8a:0x6a675f);if(an&&z.lampe)W.lampen.color.multiplyScalar(2+3*z.lampe)
+let o=nach.ort;o.schnee=w==='schnee'?1:0;o.laternen=z.lampe*an;o.belichtung=z.hell;o.neblig=w==='nebel'?1:0;o.dunst=w==='nebel'?.011:w==='klar'?z.dunst:.0011;o.folgt=movie||credits?null:P;{let y=W.height(P.x,P.z)+6,u=LUFT.uLuft.value;u.z+=(y-u.z)*(k===1?1:Math.min(1,dt*.5))}mark.material.color.setHex(0xffdc39).multiplyScalar(1.1-.85*hu.nacht.value);if(k===1&&!R)nach.sofort()
+scheinwerfer(z.lampe>0&&!R?traffic.filter(c=>c.live&&!c.stolen&&d2(c,mitte)<260):[])
+let nacht=S.welt.zeit==='nacht'||!an&&S.welt.zeit!=='tag';if(!R&&!movie&&nacht&&(P.mode==='car'||P.mode==='foot')){let c=P.mode==='car',a=c?P.car.angle:P.yaw;strahler.intensity=c?120:45;strahler.position.set(P.x+sin(a)*(c?2:.3),P.y+(c?.9:1.6),P.z-cos(a)*(c?2:.3));strahler.target.position.set(P.x+sin(a)*20,P.y+(c?-.6:.6-P.pitch*14),P.z-cos(a)*20)}else strahler.intensity=0
 let schneit=w==='schnee'&&!R;schneeM.visible=schneit;if(schneit)schneeM.position.set(camera.position.x+sin(time*.4)*1.5,camera.position.y-10-(time*1.5%6),camera.position.z+cos(time*.31)*1.2)
 {let m=!R&&S.welt.zeit!=='tag'&&S.welt.strom?maerkte.find(m=>hyp(m.x-camera.position.x,m.z-camera.position.z)<160):null;warm1.intensity=m?130:0;if(m)warm1.position.set(m.x+3,W.height(m.x,m.z)+5,m.z+4)}
 let regnet=w==='regen'&&!R;regenM.visible=regnet;if(regnet){regenM.position.set(camera.position.x,camera.position.y-10-(time*19%6),camera.position.z)}
 himmel.position.copy(camera.position);himmel.visible=!R}
 
-let shadowSize=0
 function lighting(){
-let p=movie?camera.position:P,s=movie||credits?70:P.mode==='air'?clamp((P.y-W.height(P.x,P.z))*1.6+60,70,230):P.mode==='foot'?46:80;s=Math.round(s/20)*20
-if(s!==shadowSize){shadowSize=s;Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:900});sun.shadow.camera.updateProjectionMatrix()}
-if(movie?.R||P.raum&&!movie)p=mitte;let g=s/16,x=Math.round((p.x+sin(P.yaw)*s*.45)/g)*g,z=Math.round((p.z-cos(P.yaw)*s*.45)/g)*g,y=Math.round(W.height(x,z)/8)*8;sun.target.position.set(x,y,z);let h=hu.sonne.value;sun.position.set(x+h.x*400,y+Math.max(.3,h.y)*400,z+h.z*400)}
+let R=movie?movie.R:P.raum,p=movie||credits?camera.position:P,yaw=movie||credits?-camera.rotation.y:P.yaw,m=movie||credits?'film':P.mode;if(R)return
+let hoch=Math.max(0,p.y-W.height(p.x,p.z)),nah=m==='foot'?26:m==='car'?38:clamp(Math.round(hoch/20)*16+28,28,130),weit=m==='foot'?170:m==='car'?220:clamp(Math.round(hoch/30)*60+170,170,420)
+sonnenstand(p.x,W.height(p.x,p.z),p.z,yaw,nah,weit,hu.sonne.value)}
 function resize(){let q=[1280,2560,3840][S.q];camera.aspect=innerWidth/innerHeight;camera.near=.12;camera.far=17000;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q/innerWidth));renderer.setSize(innerWidth,innerHeight,false)
-renderer.shadowMap.enabled=S.q>0;sun.castShadow=S.q>0;let m=S.q===2?4096:2048;if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);sun.shadow.map?.dispose();sun.shadow.map=null}W.view.near=[260,450,620][S.q];W.view.props=[210,420,620][S.q];W.view.far=[1300,2800,4600][S.q];W.view.mid=[700,1250,1900][S.q];W.view.res=[512,1024,2048][S.q];scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});nach.stufe(S.q)}
+schattenStufe(S.q);W.view.near=[260,450,620][S.q];W.view.props=[210,420,620][S.q];W.view.far=[1300,2800,4600][S.q];W.view.mid=[700,1250,1900][S.q];W.view.res=[512,1024,2048][S.q];nach.stufe(S.q)}
 // ---------- Anzeige ----------
 const setT=(id,t)=>{let e=$(id);if(e.textContent!==t)e.textContent=t},setH=(id,t)=>{let e=$(id);if(e._h!==t){e._h=t;e.innerHTML=t}}
 let navi=null,naviZiel=null
-function navigate(){let g=goal();if(P.mode!=='car'||!g||P.raum){navi=null;return}if(navi&&naviZiel&&d2(naviZiel,g)<15){let d=1e9,i0=0;navi.forEach((p,i)=>{let n=hyp(p[0]-P.x,p[1]-P.z);if(n<d){d=n;i0=i}});if(d<45||navi.length<3){if(i0>1)navi=navi.slice(i0-1);return}}naviZiel={x:g.x,z:g.z};navi=W.route({x:P.x+P.vx*.6,z:P.z+P.vz*.6},g)?.pts||null}
+function navigate(){for(let z of zusatz){let w=z.weg?.();if(w){navi=w;naviZiel=null;return}}let g=goal();if(P.mode!=='car'||!g||P.raum){navi=null;return}if(navi&&naviZiel&&d2(naviZiel,g)<15){let d=1e9,i0=0;navi.forEach((p,i)=>{let n=hyp(p[0]-P.x,p[1]-P.z);if(n<d){d=n;i0=i}});if(d<45||navi.length<3){if(i0>1)navi=navi.slice(i0-1);return}}naviZiel={x:g.x,z:g.z};navi=W.route({x:P.x+P.vx*.6,z:P.z+P.vz*.6},g)?.pts||null}
 function radar(){let c=$('radar').getContext('2d'),n=360,r=P.mode==='foot'?95:P.mode==='car'?170:330,k=n/2/r;c.save();c.fillStyle='#28352f';c.fillRect(0,0,n,n);c.translate(n/2,n/2);c.rotate(-P.yaw);c.scale(k,k)
 let lk=W.localMap(mitte.x,mitte.z);if(P.raum){c.restore();c.fillStyle='#1b2230';c.fillRect(0,0,n,n);c.fillStyle='#fff';c.textAlign='center';c.font='bold 30px sans-serif';let t=P.raum.titel.split(' ');t.forEach((w,i)=>c.fillText(w,n/2,n/2+(i-(t.length-1)/2)*36));return}c.drawImage(lk.c,lk.x-768-P.x,lk.z-768-P.z)
 if(navi){c.strokeStyle='#ffdc39';c.lineWidth=7;c.lineJoin='round';c.beginPath();c.moveTo(0,0);for(let [x,z] of navi)c.lineTo(x-P.x,z-P.z);c.stroke()}
 let dot=(o,col,s,clip)=>{let x=o.x-P.x,z=o.z-P.z,d=hyp(x,z);if(d>r*.9){if(!clip)return;x*=r*.9/d;z*=r*.9/d}c.fillStyle='#10121c';c.beginPath();c.arc(x,z,(s+2.5)/k,0,TAU);c.fill();c.fillStyle=col;c.beginPath();c.arc(x,z,s/k,0,TAU);c.fill()}
-for(let t of trains)dot(W.onRail(t.s),'#5fe3d0',6);for(let o of crownsAt)if(!S.crowns.includes(o.i))dot(o,'#ffd76a',5);for(let id in tueren)if(d2(tueren[id],P)<r)dot(tueren[id],'#8fe8cf',5);for(let a of begleiter)dot(a,'#9fdc6a',6);for(let q of Q?.punkte?.()||[])dot(q,q.haupt?'#ffdc39':'#c79bff',8);for(let e of enemies)dot(e,'#ff4965',8,true);let g=goal();if(g)dot(g,'#ffdc39',11,true)
+for(let t of trains)dot(W.onRail(t.s),'#5fe3d0',6);for(let o of crownsAt)if(!S.crowns.includes(o.i))dot(o,'#ffd76a',5);for(let id in tueren)if(d2(tueren[id],P)<r)dot(tueren[id],'#8fe8cf',5);for(let a of begleiter)dot(a,'#9fdc6a',6);for(let q of Q?.punkte?.()||[])dot(q,q.haupt?'#ffdc39':'#c79bff',8);for(let e of enemies)dot(e,'#ff4965',8,true);for(let z of zusatz)for(let q of z.radar?.()||[])dot(q,q.farbe||'#fff',q.s||5);let g=goal();if(g)dot(g,'#ffdc39',11,true)
 c.restore();c.save();c.translate(n/2,n/2);c.fillStyle='#fff';c.strokeStyle='#12111d';c.lineWidth=4;c.beginPath();c.moveTo(0,-17);c.lineTo(12,12);c.lineTo(0,6);c.lineTo(-12,12);c.closePath();c.stroke();c.fill();c.restore()
 let a=-P.yaw;c.fillStyle='#14131e';c.beginPath();c.arc(n/2+sin(a)*154,n/2-cos(a)*154,20,0,TAU);c.fill();c.fillStyle='#fff';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText('N',n/2+sin(a)*154,n/2-cos(a)*154+9)}
 let altV='';const viertel=(x,z)=>{let b='',d=1e9;for(let [n,a,c] of VIERTEL){let q=hyp(a-x,c-z);if(q<d){d=q;b=n}}return b}
@@ -484,9 +532,10 @@ c.textAlign='center';c.shadowColor='#000';c.shadowBlur=6;c.fillStyle='#fff';c.fo
 if(sicht.k>.1){c.font='20px sans-serif';for(let o of crownsAt)if(!S.crowns.includes(o.i)){c.fillStyle='#ffdc39';c.fillText('♛',X(o.x),Z(o.z)+7)}for(let id in RAEUME){let o=ORTE[RAEUME[id].ort];c.fillStyle='#8fe8cf';c.fillRect(X(o[1])-5,Z(o[2])-5,10,10);if(sicht.k>.3){c.font='15px sans-serif';c.fillText(RAEUME[id].name,X(o[1]),Z(o[2])-9);c.font='20px sans-serif'}}}
 if(navi){c.strokeStyle='#ffdc39';c.lineWidth=4;c.beginPath();for(let [x,z] of navi)c.lineTo(X(x),Z(z));c.stroke()}
 for(let q of Q?.punkte?.()||[]){c.fillStyle=q.haupt?'#ffdc39':'#c79bff';c.beginPath();c.arc(X(q.x),Z(q.z),11,0,TAU);c.fill();c.fillStyle='#14131e';c.font='bold 17px sans-serif';c.fillText('!',X(q.x),Z(q.z)+6)}
+for(let z of zusatz)z.karte?.(c,X,Z,sicht.k)
 let g=goal();if(P.raum)g=null;if(g){c.save();c.translate(X(g.x),Z(g.z));c.rotate(PI/4);c.fillStyle='#ffdc39';c.fillRect(-9,-9,18,18);c.restore()}
 c.save();c.translate(X(mitte.x),Z(mitte.z));c.rotate(P.yaw);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-17);c.lineTo(11,12);c.lineTo(0,6);c.lineTo(-11,12);c.fill();c.restore();c.shadowBlur=0}
-const helps={air:[['WASD','Flug'],['LEER','Hoch'],['C','Runter'],['SHIFT','Boost'],['E','Zielflug'],['Q','Landen']],fight:[['F','Feuer'],['G','Raketen'],['X','Ausweichen'],['SHIFT','Boost']],foot:[['WASD','Laufen'],['SHIFT','Sprint'],['E','Aktion'],['F','Schlag'],['T','Auto'],['Q','Anzug'],['M','Karte']],car:[['WASD','Fahren'],['LEER','Handbremse'],['SHIFT','Turbo'],['R','Radio'],['E','Aussteigen']],bahn:[['MAUS','Umsehen'],['V','Außen'],['E','Aussteigen'],['Q','Abspringen']]}
+const helps={air:[['WASD','Flug'],['LEER','Hoch'],['C','Runter'],['SHIFT','Boost'],['E','Zielflug'],['Q','Landen']],fight:[['F','Feuer'],['G','Raketen'],['X','Ausweichen'],['SHIFT','Boost']],foot:[['WASD','Laufen'],['SHIFT','Sprint'],['E','Aktion'],['F','Schlag'],['T','Auto'],['Q','Anzug'],['M','Karte']],car:[['WASD','Fahren'],['LEER','Handbremse'],['SHIFT','Turbo'],['K','Tuning'],['R','Radio'],['E','Aussteigen']],bahn:[['MAUS','Umsehen'],['V','Außen'],['E','Aussteigen'],['Q','Abspringen']]}
 function hud(){
 let g=goal();setT('mission',Q?.titel?.()||'');setT('task',Q?.text?.()||'');let b=Q?.balken?.()||0;$('fort').hidden=!b;$('fort').firstChild.style.width=Math.min(100,b*100)+'%'
 setH('geld','<b>€</b>'+S.cash.toLocaleString('de-DE'));setH('sterne','★'.repeat(P.heat)+'<s>'+'★'.repeat(5-P.heat)+'</s>');setT('kronen','♛ '+S.crowns.length+' / '+crownsAt.length);setT('stat',fps+' FPS')
@@ -509,22 +558,22 @@ rico.model.visible=d2(rico,camera.position)<120&&!P.raum;if(rico.model.visible){
 for(let id in RAEUME){let t=tueren[id];if(!t){let o=ORTE[RAEUME[id].ort];if(hyp(o[1]-P.x,o[2]-P.z)<330&&!P.raum)t=tuer(id)}if(t)t.g.visible=d2(t,camera.position)<260}
 if(P.raum){P.raum.update(time);for(let a of bewohner)poseAt(a,.016,0,a.y,a.halt,a.sitz)}}
 // ---------- Eingabe ----------
-function press(k){if(movie){if(movie.wahl){let n=+k.replace('Digit','').replace('Numpad','')-1,b=$('wahl').children;if(n>=0)waehle(n);else if(['ArrowDown','ArrowUp','KeyS','KeyW'].includes(k)){movie.pick=(movie.pick+(k==='ArrowDown'||k==='KeyS'?1:-1)+b.length)%b.length;[...b].forEach((e,i)=>e.className=i===movie.pick?'an':'')}else if(['Enter','Space','JoyA'].includes(k))waehle(Math.max(0,movie.pick));return}if(k==='Tab')next(true);else if(['Enter','Space','JoyA','KeyE'].includes(k))next();return}if(credits){if(k==='Escape'||k==='JoyA')abspannEnde();return}if(spielt)return;if(['Escape','KeyP','KeyM'].includes(k)){pause();return}if(paused)return;if(!keys[k])tap[k]=1;keys[k]=1}
+function press(k){if(!movie&&!credits&&!spielt&&rufe('taste',k))return;if(movie){if(movie.wahl){let n=+k.replace('Digit','').replace('Numpad','')-1,b=$('wahl').children;if(n>=0)waehle(n);else if(['ArrowDown','ArrowUp','KeyS','KeyW'].includes(k)){movie.pick=(movie.pick+(k==='ArrowDown'||k==='KeyS'?1:-1)+b.length)%b.length;[...b].forEach((e,i)=>e.className=i===movie.pick?'an':'')}else if(['Enter','Space','JoyA'].includes(k))waehle(Math.max(0,movie.pick));return}if(k==='Tab')next(true);else if(['Enter','Space','JoyA','KeyE'].includes(k))next();return}if(credits){if(k==='Escape'||k==='JoyA')abspannEnde();return}if(spielt)return;if(['Escape','KeyP','KeyM'].includes(k)){pause();return}if(paused)return;if(!keys[k])tap[k]=1;keys[k]=1}
 addEventListener('keydown',e=>{if(['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();wake();if(!e.repeat&&ready&&!(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code)&&!movie))press(e.code)})
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(let k in keys)keys[k]=0})
 let canvas=$('screen');const looking=()=>document.pointerLockElement===canvas
 canvas.onmousedown=e=>{wake();if(paused||movie||credits||spielt)return;if(!looking()){try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}drag=true;return}if(e.button===0){keys.Mouse=1}if(e.button===2)tap.KeyG=1}
 addEventListener('mouseup',()=>{drag=false;keys.Mouse=0});canvas.oncontextmenu=e=>e.preventDefault()
 addEventListener('mousemove',e=>{if(paused||movie||!looking()&&!drag)return;turn(e.movementX*.0026,e.movementY*.0022)})
-document.addEventListener('pointerlockchange',()=>{if(!looking()){keys.Mouse=0;if(ready&&!paused&&!movie&&!switching&&!spielt&&!credits)pause(true)}});let switching=false
+document.addEventListener('pointerlockchange',()=>{if(!looking()){keys.Mouse=0;if(ready&&!paused&&!movie&&!switching&&!spielt&&!credits&&!WESTEND.mausFrei)pause(true)}});let switching=false
 function turn(x,y){P.yaw+=x;P.pitch=clamp(P.pitch+y,P.mode==='air'?-1.1:-.7,1.2);P.look=1.6;if(Math.abs(x)>.02)P.auto=false}
 function pad(dt){let p=null;try{p=[...navigator.getGamepads?.()||[]].find(p=>p?.connected&&p.mapping==='standard')}catch{}
 joy={};axis=[0,0,0,0];if(!p||spielt){joyOld={};return}
 axis=p.axes.map(v=>Math.abs(v)>.16?(v-Math.sign(v)*.16)/.84:0);let b=i=>p.buttons[i]?.pressed,air=P.mode==='air',carM=P.mode==='car'
-let now={JoyA:b(0),Space:b(0),ShiftLeft:b(1),JoyX:b(2),KeyE:b(3),KeyQ:b(4),KeyX:b(5)||b(11),KeyT:b(12),KeyR:b(13),Tab:movie&&b(1),ArrowUp:movie&&b(12),ArrowDown:movie&&b(13),KeyP:b(9)||b(8),KeyF:air&&b(7),Fire:P.mode==='foot'&&b(7),KeyW:carM&&b(7),KeyS:carM&&b(6),KeyC:air&&b(6)}
-for(let k in now)if(now[k]&&!joyOld[k]){wake();if(k==='KeyP')movie?next():pause();else if(movie){if(['JoyA','Tab','ArrowUp','ArrowDown'].includes(k))press(k)}else if(credits){if(k==='JoyA')abspannEnde()}else if(!paused)tap[k]=1}
-joy=now;joyOld=now;if(!paused&&!movie&&(axis[2]||axis[3]))turn(axis[2]*dt*2.9,axis[3]*dt*2)}
-function pause(v=!paused){if(!ready||movie||spielt||credits)return;paused=v;for(let k in keys)keys[k]=0;$('pause').hidden=!v;$('hud').hidden=v;if(v){switching=true;document.exitPointerLock?.();setTimeout(()=>switching=false,200);options();sicht.x=mitte.x;sicht.z=mitte.z;bigMap();buch();hum('',0)}else{try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}}}
+let now={JoyA:b(0),Space:b(0),ShiftLeft:b(1),JoyX:b(2),KeyE:b(3),KeyQ:b(4),KeyX:b(5)||b(11),KeyT:b(12),KeyR:b(13),Handy:!movie&&b(14),Tab:movie&&b(1),ArrowUp:movie&&b(12),ArrowDown:movie&&b(13),KeyP:b(9)||b(8),KeyF:air&&b(7),Fire:P.mode==='foot'&&b(7),KeyW:carM&&b(7),KeyS:carM&&b(6),KeyC:air&&b(6)}
+for(let k in now)if(now[k]&&!joyOld[k]){wake();if(k==='KeyP')movie?next():pause();else if(movie){if(['JoyA','Tab','ArrowUp','ArrowDown'].includes(k))press(k)}else if(credits){if(k==='JoyA')abspannEnde()}else if(!paused&&!rufe('pad',k))tap[k]=1}
+joy=now;joyOld=now;joy.gas=carM?(p.buttons[7]?.value||0)-(p.buttons[6]?.value||0):0;if(!paused&&!movie&&(axis[2]||axis[3]))turn(axis[2]*dt*2.9,axis[3]*dt*2)}
+function pause(v=!paused){if(!ready||movie||spielt||credits)return;paused=v;for(let k in keys)keys[k]=0;$('pause').hidden=!v;$('hud').hidden=v;if(v){switching=true;document.exitPointerLock?.();setTimeout(()=>switching=false,200);options();sicht.x=mitte.x;sicht.z=mitte.z;bigMap();buch();$('mehr').replaceChildren();rufe('menue',$('mehr'));hum('',0)}else fang()}
 function options(){$('qual').textContent='Grafik · '+['Eco (Deck)','Hoch','Ultra HD'][S.q];$('ton').textContent='Ton · '+(S.ton?'An':'Aus');$('musik').textContent='Musik · '+(S.musik?'An':'Aus')}
 $('weiter').onclick=()=>pause(false);$('qual').onclick=()=>{S.q=(S.q+1)%3;save();resize();options()};$('ton').onclick=()=>{S.ton=klang.on=!S.ton;save();options()};$('musik').onclick=()=>{S.musik=klang.music=!S.musik;save();options()}
 $('voll').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
@@ -547,24 +596,24 @@ for(let i=0;i<4;i++)gaeste.push(passant())
 hero.model.visible=false
 /** Minispiel spielen, die Welt steht solange */
 async function minispiel(name,opt){let {spiele}=await import('./minispiele.js');spielt=true;for(let k in keys)keys[k]=0;hum('',0);try{return await spiele(name,opt)}finally{spielt=false;last=performance.now();for(let k in keys)keys[k]=0;fang()}}
-Q=geschichte({P,S,W,F,T,LEUTE,ORTE,RAEUME,keys,tap,joy:()=>joy,enemies,traffic,getaway,peds,begleiter,trains,stelle,tuer,bewohner:()=>bewohner,fremder:()=>passantF(),wagen:()=>rivale??=car(0,0,0,0x5c345a),stellWagen:a=>{Object.assign(getaway,{x:a.x,z:a.z,y:a.y,angle:a.angle,speed:0,live:true,stolen:true,r:null,fall:0});seat(getaway,1);getaway.model.visible=true;leave();P.x=a.x;P.z=a.z;P.y=a.y;einsteigen(getaway)},enter,raus,land,lift,leave,klar,warm:()=>warm(),reise,rufAuto,einsteigen,seat,foe,clearFoes,wanted,mitkommen,play,frage,karte,say,act,untertitel,funk,funkAus:()=>{utL=[];untertitelAus()},abspann,minispiel,welt,save,blende,figur,passant,poseAt,haltung,tone,boom,pulse,geraeusch,figurN:()=>filmP,hero,d2,wrap,pick,group,box,cyl,flat,bake,scene,mitte,film:()=>movie,job:v=>job=v,pause})
+Q=geschichte({tuerNah:()=>{let m=1e9;for(let id in tueren){let t=tueren[id];if(t&&Math.abs(t.y-P.y)<3)m=Math.min(m,d2(t,P))}return m<1.7?0:1e9},P,S,W,F,T,LEUTE,ORTE,RAEUME,keys,tap,joy:()=>joy,enemies,traffic,getaway,peds,begleiter,trains,stelle,tuer,bewohner:()=>bewohner,fremder:()=>passantF(),wagen:()=>rivale??=car(0,0,0,0x5c345a),stellWagen:a=>{Object.assign(getaway,{x:a.x,z:a.z,y:a.y,angle:a.angle,speed:0,live:true,stolen:true,r:null,fall:0});seat(getaway,1);getaway.model.visible=true;leave();P.x=a.x;P.z=a.z;P.y=a.y;einsteigen(getaway)},enter,raus,land,lift,leave,klar,warm:()=>warm(),reise,rufAuto,einsteigen,seat,foe,clearFoes,wanted,mitkommen,play,frage,karte,say,act,untertitel,funk,funkAus:()=>{utL=[];untertitelAus()},abspann,minispiel,welt,save,blende,figur,passant,poseAt,haltung,tone,boom,pulse,geraeusch,figurN:()=>filmP,hero,d2,wrap,pick,group,box,cyl,flat,bake,scene,mitte,film:()=>movie,job:v=>job=v,pause})
 let rivale;const nach=bildBau(renderer,scene,camera);P.look=0;addEventListener('resize',resize);resize();welt()
 function tick(dt){
 time+=dt;actText='';P.look-=dt
 let t=(on('ArrowRight')-on('ArrowLeft'))*dt*2.3,v=(on('ArrowDown')-on('ArrowUp'))*dt*1.4;if(t||v)turn(t,v)
 Q.update(dt);if(movie||credits||spielt)return
-actions();if(movie||spielt)return;({air:fly,foot,car:wheel,bahn:ride})[P.mode](dt);weapons(dt);if(!P.raum){mitte.x=P.x;mitte.z=P.z
+actions();if(!actText)rufe('aktion');if(movie||spielt)return;({air:fly,foot,car:wheel,bahn:ride})[P.mode](dt);weapons(dt);if(!P.raum){mitte.x=P.x;mitte.z=P.z
 for(let c of traffic)drive(c,dt);for(let a of peds)walk(a,dt);crowns();jobs(dt)}
 folgen(dt);ai(dt);gefallenes(dt);flyRockets(dt);police(dt);P.calm-=dt;if(P.calm<=0)P.hp=Math.min(100,P.hp+dt*9)
-for(let k in tap)delete tap[k]}
+rufe('tick',dt);for(let k in tap)delete tap[k]}
 function frame(now){
 requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1000);last=now;fpsN++;if(now-fpsT>800){fps=Math.round(fpsN*1000/(now-fpsT));fpsT=now;fpsN=0}
-pad(dt);if(paused||spielt)return;zeichne(dt)}
+pad(dt);if(paused||spielt)return;zeichne(dt*WESTEND.zeitlauf)}
 function zeichne(dt){frameNo++;simulate(dt);W.animateWater(time)
 let R=movie?movie.R:P.raum,p=credits||movie&&!R?camera.position:mitte;if(!R)W.stream(p.x+(movie||credits?0:P.vx*1.2),p.z+(movie||credits?0:P.vz*1.2));wetter(dt);lighting();effects(dt)
 music(credits?'abspann':Q.musik(enemies.length,P.mode,movie));hum(movie||credits||P.raum?'':P.mode,hyp(P.vx,P.vy,P.vz))
-if(!movie&&!credits)hud();camera.near=R?.05:P.mode==='air'?.5:.14;camera.far=R?90:17000;camera.updateProjectionMatrix();bild(dt)}
-let bild=dt=>{nach.ort.raum=!!(movie?movie.R:P.raum);nach.ort.strom=S.welt.strom;nach.ort.regen=S.welt.wetter==='regen'?1:0;nach.ort.zeit={tag:0,abend:.4,nacht:1}[S.welt.zeit]??0;nach.render(dt)}
+if(!movie&&!credits){hud();rufe('hud')}rufe('bild',dt);camera.near=R?.05:P.mode==='air'?.5:.14;camera.far=R?90:17000;camera.updateProjectionMatrix();bild(dt)}
+let bild=dt=>{nach.ort.raum=!!(movie?movie.R:P.raum);nach.ort.strom=S.welt.strom;nach.ort.regen=S.welt.wetter==='regen'?1:0;nach.ort.zeit={tag:0,abend:.4,nacht:1}[S.welt.zeit]??0;if(!nach.ort.raum){pflanzenStufe(camera.position,!S.q);parkStufe(camera.position,!S.q)}nach.render(dt)}
 function simulate(dt){
 if(credits){time+=dt;runTrains(dt);for(let a of peds)a.model.visible=false;hero.model.visible=suit.root.visible=false;mark.visible=false;rollen(dt)}
 else if(movie){time+=dt;runTrains(dt);for(let a of begleiter)if(![...movie.cast.values()].includes(a))a.model.visible=false;for(let a of bewohner)if(![...movie.cast.values()].includes(a))a.model.visible=false;for(let a of peds)if(movie.R||d2(a,movie.base)<4&&![...movie.cast.values()].includes(a))a.model.visible=false;else if(d2(a,movie.base)<120)walk(a,dt);if(!movie.cast.has('lakuee'))hero.model.visible=false;suit.root.visible=false;mark.visible=false;if(movie.R)movie.R.update(time);film(dt)}
@@ -572,7 +621,10 @@ else{let n=Math.max(1,Math.ceil(dt/.034));for(let i=0;i<n&&!movie&&!credits&&!sp
 if(msgT>0&&(msgT-=dt)<=0)$('meldung').textContent='';if(karteT>0&&(karteT-=dt)<=0)$('karteikarte').className='';if(blendeT>0&&(blendeT-=dt)<=.25)$('blende').style.opacity=0;$('blende').style.transition=blendeT>0?'none':'opacity .35s'
 if(utT>0&&(utT-=dt)<=0)$('untertitel').className='';if(utL.length&&utT<=0&&!movie){let z=utL.shift();untertitel(z.wer,z.t);piepsen(z.wer)}}
 globalThis.WESTEND_TREFFER=e=>hurtFoe(e,99)
-globalThis.WESTEND={stellWagen:a=>{Object.assign(getaway,{x:a.x,z:a.z,y:a.y,angle:a.angle,speed:0,live:true,stolen:true,r:null,fall:0});leave();P.x=a.x;P.z=a.z;P.y=a.y;einsteigen(getaway)},P,S,W,F,maerkte,enemies,traffic,peds,trains,begleiter,keys,tap,camera,renderer,scene,mitte,next,waehle,simulate,frame,zeichne,wetter,lighting,land,lift,klar,enter,raus,play,welt,abspann,abspannEnde,stelle,tuer,get Q(){return Q},get movie(){return movie},get credits(){return credits},get spielt(){return spielt},set paused(v){paused=v},get paused(){return paused}}
+globalThis.WESTEND={zeitlauf:1,mausFrei:false,stellWagen:a=>{Object.assign(getaway,{x:a.x,z:a.z,y:a.y,angle:a.angle,speed:0,live:true,stolen:true,r:null,fall:0});leave();P.x=a.x;P.z=a.z;P.y=a.y;einsteigen(getaway)},P,S,W,F,maerkte,enemies,traffic,peds,trains,begleiter,keys,tap,camera,renderer,scene,mitte,next,waehle,simulate,frame,zeichne,wetter,lighting,land,lift,klar,enter,raus,play,welt,abspann,abspannEnde,stelle,tuer,get Q(){return Q},get movie(){return movie},get credits(){return credits},get spielt(){return spielt},set paused(v){paused=v},get paused(){return paused}}
+Object.assign(WESTEND,{T,KEY,ORTE,RAEUME,LEUTE,VIERTEL,KRONEN,getaway,seat,einsteigen,rufAuto,wanted,foe,clearFoes,mitkommen,figur,passant,poseAt,haltung,car,say,act,frage,karte,untertitel,funk,blende,save,reise,warm,minispiel,pause,resize,near,knock,burst,tone,boom,pulse,geraeusch,on,mixed,crownsAt,colors,zusatz,nach,sun,hemi,hu,get joy(){return joy},get time(){return time},get fps(){return fps},get actText(){return actText},get job(){return job},get bewohner(){return bewohner},bild:dt=>bild(dt)})
+Object.assign(WESTEND,{renner,FW})
+for(let [name,m] of Object.entries({fahrspass,leben,sammeln,dev}))try{let z=m(WESTEND);if(z)zusatz.push(Object.assign(z,{name}))}catch(e){console.error('Zusatzmodul '+name,e)}
 {let s=S.pos||stelle('bude');land({x:s.x,z:s.z,angle:s.angle})}klar();$('lb').style.width='100%';$('load').hidden=true;document.body.className='';ready=true;last=performance.now();Q.los();requestAnimationFrame(frame)
 setInterval(()=>{if(ready&&!P.raum&&P.mode==='foot'){S.pos={x:P.x,z:P.z,angle:P.yaw};save()}},5000)
 

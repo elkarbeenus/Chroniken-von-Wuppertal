@@ -18,6 +18,16 @@ Der Spielstand liegt im Browser (localStorage, Schlüssel `chroniken-1`). Neu an
 - Unterwegs mit dem Auto und der Schwebebahn. Den Fluganzug baust du mit Seb im sechsten Auftrag selbst
 - Fünf Weihnachtsmärkte, begehbare Räume, Läden, Wetter, Tag und Nacht, eigene Musik
 
+### Neu in 1.1
+
+- **Schwebebahn:** freie Trasse, 20 neu gebaute Haltestellen mit Treppen, Dach und Licht
+- **Straßen:** geglättete Höhen, saubere Brücken, Stützmauern am Hang, Haltelinien und Zebrastreifen
+- **Häuser:** Haustüren und Läden sitzen richtig zur Straße, nur noch einzelne Ausreißer
+- **Autofahren:** neues Fahrgefühl mit Drift und Sprüngen, 10 Rennen, Tuning
+- **Freunde und Stadtleben:** Handy, Treffen, Straßenereignisse, Fotomodus
+- **Sammeln:** 100 Verstecke, 45 Erfolge, Kleidung, Einrichtung für die Bude, Tagebuch
+- **Developer-Modus:** Grafik, Wetter, Verkehr, Aufträge und mehr zum Testen umschalten
+
 ## Steuerung
 
 | | Zu Fuß | Auto | Fluganzug |
@@ -26,13 +36,14 @@ Der Spielstand liegt im Browser (localStorage, Schlüssel `chroniken-1`). Neu an
 | Umschalt | Sprint | Turbo | Boost |
 | Leertaste / C | springen | Handbremse | hoch / runter |
 | E | reden, einsteigen, reingehen | aussteigen | Zielflug |
-| F / Maustaste | schlagen / Blaster | | feuern |
+| F / Maustaste | schlagen / Blaster | F: Rennen starten | feuern |
 | T | Auto rufen | | |
 | Q | abheben | Anzug anziehen, abheben | landen |
 | H | Anzug an- und ablegen | | |
 | R | | Radiosender | |
+| K | | Tuning am eigenen Auto | |
 
-Schwebebahn: E einsteigen, V Innen- oder Außenansicht. M: Karte, Aufträge, Grafik, Ton, Credits. Controller wird erkannt.
+Schwebebahn: E einsteigen, V Innen- oder Außenansicht. M: Karte, Aufträge, Grafik, Ton, Credits. N: Handy. B: Fotomodus. J: Tagebuch. F9 oder ^: Developer-Modus. Controller wird erkannt, das Steuerkreuz links öffnet das Handy, rechts das Tagebuch.
 
 ## Freunde und Namen
 
@@ -43,12 +54,11 @@ Die Hintergrundgeschichten aller Figuren sind frei erfunden.
 ## Bekannte Grenzen
 
 - Fassaden, Läden, Bäume und Innenräume sind nachempfunden, keine Fotos der echten Häuser.
-- Steam Deck und Controller sind nicht getestet. Bei Rucklern im Pausenmenü die Grafikstufe senken.
+- Steam Deck und Controller sind nicht getestet. In dunklen Nebengassen ohne Laternen sieht man nachts wenig. Bei Rucklern im Pausenmenü die Grafikstufe senken.
 
 ## Testen
 
-`tests/durchspielen.js` spielt Aufträge automatisch durch. Datei nach `dist/_auto.js` kopieren, dann in der Browserkonsole:
-`WESTEND.paused=true; A=await import('./_auto.js'); await A.quest('q01')`. Überschreibt den Spielstand im Browser.
+`python3 werk/pruef.py werk/test_bahn.js` startet eine Prüfung in einem unsichtbaren Brave, mit `--spiel` im laufenden Spiel. Der eigene Spielstand bleibt unberührt. `werk/test_quests.sh` spielt alle 49 Aufträge zweimal durch.
 
 ## Quellen und Lizenzen
 

@@ -1,0 +1,5 @@
+// Echte Fahrten mit Autopilot: zählt Sprünge (Höhe ändert sich ruckartig), Flugzeit und Hänger
+globalThis.WESTEND_AUTO=true;const {fahr}=await import('./_sicht.js'),W=G.W,o=G.simulate,c=G.getaway;let y=null,x=0,z=0,sp=0,luft=0,wo=[];
+G.simulate=d=>{let r=o(d),h=Math.hypot(c.x-x,c.z-z);if(y!==null&&h<3){let s=Math.abs(c.y-y)-h*.3;if(s>.15){sp++;if(wo.length<10)wo.push([c.x|0,c.z|0,+(c.y-y).toFixed(1)])}}if(c.fall)luft+=d;y=c.y;x=c.x;z=c.z;return r};
+const P={Vohwinkel:[-5100,2300],Zoo:[-2950,2150],Elberfeld:[230,1257],Barmen:[3500,-250],Oberbarmen:[5400,-900],Ronsdorf:[3000,4600],Cronenberg:[-500,5900],Remscheid:[2400,9800]};
+P.Sudberg=[-400,6600];P.Müngsten=[-777,11360];for(let [a,b] of globalThis.STRECKEN||[['Vohwinkel','Zoo'],['Zoo','Elberfeld'],['Elberfeld','Barmen'],['Barmen','Oberbarmen'],['Ronsdorf','Cronenberg'],['Sudberg','Remscheid']]){let t=performance.now();y=null;sp=luft=0;wo=[];await new Promise(r=>setTimeout(r));let e=fahr({x:P[a][0],z:P[a][1]},{x:P[b][0],z:P[b][1]},420);await sag(`${a}-${b}: ${JSON.stringify(e)}  Sprünge ${sp}, Luft ${luft.toFixed(1)} s ${JSON.stringify(wo)}  (${(performance.now()-t)/1000|0} s)`)}

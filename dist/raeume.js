@@ -548,6 +548,8 @@ if(!drin&&e<=f)t=Math.min(t,e)}
 return clamp(t,0,1)}
 let flacker=t=>.86+.09*sin(t*11.3)+.07*sin(t*17.9+1.3)
 let raum={id,name:RAEUME[id].name,g,y:TIEF,start:R.start,ausgang:R.ausgang,punkte:R.punkte,liegen:R.liegen,breite:R.W,tiefe:R.D,hoehe:R.H,bloecke:R.k,collide,ray,licht,
+/** Möbel nachträglich hinstellen oder wegräumen (Block wie in block()) */
+stellen(b,da=true){for(let l of [R.k,fest,sicht]){let i=l.indexOf(b);if(i>=0)l.splice(i,1);if(da)l.push(b)}},
 update(t){for(let d of R.dyn)d.tu(d.g,t);if(!an)for(let l of lampen)l.intensity=l.userData.i*flacker(t+l.position.x)}}
 A=null;return raum}
 /** Rasterflutung vom Start aus: liefert Namen aller Punkte, die nicht frei oder nicht erreichbar sind. */

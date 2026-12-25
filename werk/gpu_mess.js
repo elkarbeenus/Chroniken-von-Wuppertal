@@ -1,0 +1,11 @@
+// Misst auf der echten Karte: je Ort 5 s fahren oder fliegen, dazu ein Bild. Aufruf über werk/gpu.py
+const {P,S,W}=G,L=await import('./licht.js'),D=(await import('./stoffe.js')).grafikStand,R=()=>new Promise(r=>requestAnimationFrame(r));Storage.prototype.setItem=()=>{};let tot=false;G.renderer.domElement.addEventListener('webglcontextlost',()=>tot=true)
+{let g=G.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');await sag([g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER),'Fenster',innerWidth,innerHeight,devicePixelRatio,'sichtbar',!document.hidden])}
+const ORT=[['oelberg','tag','klar','car',2],['doeppersberg','abend','klar','car',2],['laurentius','nacht','regen','car',2],['toelleturm','tag','klar','air',2],['hbf','abend','klar','air',2],['oelberg','nacht','schnee','car',2],['barmen','tag','nebel','car',2],['oelberg','tag','klar','car',1],['oelberg','tag','klar','car',0]]
+async function messe(n,zeit,wetter,art,q){let o;try{o=G.stelle(n)}catch{}o??=G.stelle('oelberg');S.q=q;G.resize();G.welt({zeit,wetter,strom:true});let p=W.safe(o.x,o.z,1);G.land({x:p.x,z:p.z});G.paused=false;for(let i=0;i<90&&!tot;i++)await R()
+if(art==='air')G.lift(p.x,(W.height(p.x,p.z)+90),p.z);else G.stellWagen({x:p.x,z:p.z,y:W.ground(p.x,p.z),angle:p.angle});G.klar?.()
+let l=[],a=performance.now(),st=a,sk=[];while(a-st<5000&&!tot){let t=(a-st)/1000;G.keys.KeyW=1;G.keys.ShiftLeft=art==='air'?1:0;G.keys.KeyA=t%5>4?1:0;P.hp=100;P.heat=0;let b=await R(),d=b-a;a=b;l.push(d);sk.push(D.skala);if(d>2500){tot=true;break}}
+for(let k of ['KeyW','ShiftLeft','KeyA'])G.keys[k]=0;let s=(l.length>30?l.slice(5):l).sort((x,y)=>x-y),i=G.renderer.info;await sag({ort:n+' '+zeit+' '+wetter+' '+art,stufe:q,fps:+(1000*s.length/s.reduce((x,y)=>x+y,0)).toFixed(0),p95:+s[s.length*.95|0].toFixed(1),p99:+s[s.length*.99|0].toFixed(1),max:s.at(-1)|0,ueber50:l.filter(x=>x>50).length,skala:[Math.min(...sk).toFixed(2),D.skala.toFixed(2)],innen:D.breite+'x'+D.hoehe,gpu:+(D.gpu||0).toFixed(1),aufrufe:i.render.calls,dreiecke:(i.render.triangles/1e6).toFixed(2),tex:i.memory.textures,tot})
+G.paused=true;await foto('gpu_'+n+'_'+zeit+'_'+wetter+'_'+art+q)}
+for(let o of ORT){if(tot)break;await messe(...o)}
+await sag(tot?'KARTE WEG ODER HÄNGER':'alle Orte gemessen')

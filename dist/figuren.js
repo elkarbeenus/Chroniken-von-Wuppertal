@@ -67,6 +67,9 @@ bahn:zelle(0x1d4f7c,c=>{c.strokeStyle='#ff9a3c';c.lineWidth=12;c.beginPath();c.m
 polizei:zelle(0x1f3157,c=>wort(c,'POLIZEI',128,66,'#f4f8ff')),
 rettung:zelle(0xe8452c,c=>{wort(c,'RETTUNGS',92,50,'#fffbe0');wort(c,'DIENST',150,60,'#fffbe0')}),
 kittel:zelle(0x6d86c0,c=>{for(let i=0;i<46;i++){let x=(i*83)%256,y=(i*57+i*i*3)%256;for(let k=0;k<5;k++){c.fillStyle=i%3?'#fff1f5':'#ffc6d2';c.beginPath();c.arc(x+cos(k*1.257)*6,y+sin(k*1.257)*6,4.4,0,TAU);c.fill()}c.fillStyle='#ffd04a';c.beginPath();c.arc(x,y,3.6,0,TAU);c.fill()}}),
+pulli:zelle(0x9c2230,c=>{c.fillStyle='#f4efe2';for(let i=0;i<16;i++){c.fillRect(i*16+4,14,8,8);c.fillRect(i*16+4,234,8,8)}c.fillRect(20,86,216,8);for(let x of [70,186])c.fillRect(x-3,94,6,20);c.beginPath();c.roundRect(34,112,188,66,22);c.fill();c.fillStyle='#9c2230';for(let i=0;i<5;i++)c.fillRect(48+i*34,124,24,22);c.fillStyle='#e8bd45';for(let i=0;i<9;i++){c.beginPath();c.arc(36+i*23,196+(i%2)*9,6,0,TAU);c.fill()}wort(c,'OH DU WUPPER',58,30,'#f4efe2')}),
+zehn:zelle(0x2f62a8,c=>{wort(c,'LAKÜE',58,50,'#fff');wort(c,'10',158,140,'#fff','#1c3f74')}),
+tuffi:zelle(0x9aa3b0,c=>{c.fillStyle='#4a5468';let o=(x,y,a,b)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fill()};o(142,104,62,44);o(80,88,34,32);for(let x of [104,132,164,188])c.fillRect(x-9,130,18,44);c.lineWidth=15;c.lineCap='round';c.strokeStyle='#4a5468';c.beginPath();c.moveTo(54,96);c.quadraticCurveTo(30,140,58,152);c.stroke();c.fillStyle='#6a758c';o(96,90,18,26);c.fillStyle='#fff';o(70,82,4,4);wort(c,'TUFFI',216,54,'#f6f1e2','#4a5468')}),
 karo:zelle(0xb0453a,c=>{for(let i=0;i<8;i++){c.fillStyle='#2018285a';c.fillRect(i*32,0,15,256);c.fillRect(0,i*32,256,15);c.fillStyle='#ffe9c04a';c.fillRect(i*32+22,0,3,256);c.fillRect(0,i*32+22,256,3)}})}
 // Shirts der Passanten: [Stofffarbe, Aufdruck]
 const SHIRTS=[
@@ -168,7 +171,7 @@ const KAPPE=[[.165,.146,.13,.03],[.21,.152,.146,.016],[.262,.151,.155,.004],[.31
 function frisur(art,c){
 if(art==='glatze')return
 if(art==='locken'){let n=fein?46:15;huelle(KOPF,c,KAPPE);for(let i=0;i<n;i++){let y=1-i/n*1.05,q=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4,x=cos(a)*q,z=sin(a)*q;if(z<-.25&&y<.52)continue;oval(KOPF,i%3?c:licht(c),x*.148,.235+y*.14,z*.152+.012,fein?.044:.062,fein?.044:.06,fein?.044:.062)}return}
-let k=art==='glatt'||art==='dutt'?1:1.03;huelle(KOPF,c,mal(KAPPE,k))
+let k=art==='hut'?.97:art==='glatt'||art==='dutt'?1:1.03;huelle(KOPF,c,mal(KAPPE,k))
 for(let s of [-1,1])kiste(KOPF,c,s*.139*k,.185,-.052,.014,.07,.04,0,s*.25)
 if(art==='kurz'&&fein)for(let i=0;i<11;i++){let a=-1.15+i*.23;oval(KOPF,i%2?c:licht(c),sin(a)*.112,.318+.012*(i%3),-cos(a)*.112,.034,.03,.045,-.5,-a)}
 if(art==='kurz'&&!fein)oval(KOPF,c,0,.32,-.085,.1,.04,.06)
@@ -245,11 +248,34 @@ return R}
 function kette(R,c,tief,rad,n=26){let q=[];for(let i=0;i<=n;i++){let a=i/n*TAU,y=.593-tief*Math.pow(.5-.5*cos(a),6),[,x,z,o]=schnitt(R,y);q.push([sin(a)*(x+rad),y,cos(a)*(z+rad)+o])}for(let i=0;i<n;i++)stab(TORSO,c,q[i],q[i+1],rad)}
 // ---------- Kleiderschrank ----------
 const HAUT=[0x995738,0xdba880,0xb87650,0xe6b894] // reihum verteilt, sagt nichts über irgendwen aus
+// Was El Laküe anziehen kann; Namen, Preise und Fundorte stehen in sammeln.js
+const goldkette=R=>kette(R,0xe9b93c,.13,.0085),schalrund=(c,c2)=>R=>{for(let j=0;j<2;j++)ring(TORSO,j?c2:c,0,.585+j*.032,-.01,.13-j*.006,.028,PI/2+.15);for(let i=0;i<5;i++)kiste(TORSO,i%2?c2:c,.075,.5-i*.055,schnitt(R,.5-i*.055)[3]-schnitt(R,.5-i*.055)[2]-.016,.075,.057,.022)}
+const bommel=(c,c2,b)=>()=>{hut('muetze',c,c2);oval(KOPF,b,0,.43,.0,.042,.04,.042)}
+export const GARDEROBE={
+jacke:{
+kings:[{zell:JACKE,stoff:0xffffff,aermel:creme,armband:[[-.508,-.49,schwarz],[-.49,-.474,gelb],[-.474,-.456,schwarz],[-.17,-.135,gelb],[-.128,-.095,schwarz]],bund:schwarz,saum:gelb},R=>{kette(R,gelb,.0,.013);for(let i=0;i<6;i++)oval(TORSO,stahlgrau,.012,.46-i*.084,schnitt(R,.46-i*.084)[3]-schnitt(R,.46-i*.084)[2]-.004,.012,.012,.008);goldkette(R)}],
+regen:[{stoff:0xf2c418,rock:.2,rockweit:.03,kragen:0xd9ab10,zip:1,armband:[[-.45,-.42,0xf4f6e8]]},R=>flicken(TORSO,0xf4f6e8,R,.02,.06,{lift:.007})],
+winter:[{stoff:0xb3262e,stepp:1,zip:1,kragen:0x8c1c24}],
+leder:[{stoff:0x1d1b21,offen:0xe9e4da,kragen:0x2a2730,saum:0x121016,bund:0x121016,guertel:0x2a2730},goldkette],
+hoodie:[{stoff:0x337769,hoodie:1,druck:SHIRTS[1][1],dy0:.19,dy1:.46,dw:.55}],
+pulli:[{stoff:0x9c2230,saum:0x1f5a38,bund:0x1f5a38,kragen:0x1f5a38,aermel:0x9c2230,armband:[[-.3,-.27,0xf4efe2],[-.2,-.17,0x1f5a38]],druck:DRUCK.pulli,dy0:.1,dy1:.46,dw:.75}],
+karo:[{stoff:0xffffff,zell:DRUCK.karo,aermel:0xffffff,aermelzell:DRUCK.karo,offen:0x24242e}],
+trikot:[{stoff:0x2f62a8,kurz:1,ausschnitt:1,aermel:0xc8353a,saum:0xc8353a,druck:DRUCK.zehn,dy0:.1,dy1:.46,dw:.65,ruecken:DRUCK.zehn}],
+blaumann:[{stoff:0x2d5089,hose:0x2d5089,kragen:0x27457a,zip:1,taschen:1,ruecken:DRUCK.werkstatt},R=>flicken(TORSO,0xffffff,R,.33,.42,{mitte:PI-.55,w0:.18,zell:DRUCK.name,lift:.007})],
+tuffi:[{stoff:0x9aa3b0,hoodie:1,druck:DRUCK.tuffi,dy0:.17,dy1:.48,dw:.62}],
+gold:[{stoff:0xd8a62c,sakko:0x1c1822,krawatte:0x7a1c2a,aermel:0xd8a62c},goldkette]},
+kopf:{kappe(){hut('kappe',0x151522);oval(KOPF,0x0d0e18,0,.246,.172,.073,.04,.014);kiste(KOPF,gelb,.036,.224,.19,.019,.023,.008)},ohne(){},
+rueck:()=>hut('rueckwaerts',0xb3262e,0xf4efe2),muetze:()=>hut('muetze',0x2b3f6e,gelb),bommel:bommel(0x2f6b4a,0xf4efe2,0xf4efe2),bucket:()=>hut('bucket',0xd8cdb4,0x2b3f6e),
+weihnacht(){huelle(KOPF,0xf6f3ec,[[.2,.158,.166],[.212,.178,.186],[.262,.178,.186],[.274,.158,.166]]);huelle(KOPF,0xc4202c,[[.262,.16,.168],[.33,.137,.146,.012],[.39,.096,.106,.04],[.43,.058,.066,.085],[.445,.03,.034,.13],[.448,.001,.001,.14]]);stab(KOPF,0xc4202c,[0,.42,.1],[.07,.33,.2],.03);oval(KOPF,0xffffff,.082,.305,.21,.04,.04,.04)},
+krone:()=>hut('krone'),kopfhoerer:()=>kopfhoerer(KOPF,0x20222e,0xff7a28)},
+brille:{sonne:()=>brille(0x14141a,true),gold:()=>brille(0xe0b040,true),lese:()=>brille(0x7a3a24,false),ski(){flicken(KOPF,0xf28a1c,mal(SCHAEDEL,1.09),.125,.225,{mitte:PI,w0:1.05,lift:.012});flicken(KOPF,0x22304a,mal(SCHAEDEL,1.09),.14,.21,{mitte:PI,w0:.9,lift:.018});flicken(KOPF,0x1a1a22,mal(SCHAEDEL,1.05),.16,.19,{mitte:0,w0:2.2,lift:.01})}},
+schuhe:{turn:{},rot:{schuh:0xc4202c,sohle:0xffffff},stiefel:{schuhart:'stiefel',schuh:0x6d4424,sohle:0x2a1c14},haus:{schuhart:'haus',schuh:0x8c5a78,sohle:0xf4e6ee},gold:{schuh:0xe2b13a,sohle:0xfff4d0}},
+hose:{jeans:{hose:0x263552},jogger:{hose:0x1c1c24,streifen:0xf4efe2},cargo:{hose:0x5a5f3e,taschen:1},karohose:{hose:0x6e2f38,streifen:0xe0b040}},
+hals:{ernas:schalrund(0xc9466a,0xf0d9a0),blau:schalrund(0x2f62a8,0xf4efe2)}}
 const KLEIDER={
-lakuee:()=>[{haar:0x1c1418,zell:JACKE,stoff:0xffffff,aermel:creme,hose:0x263552,armband:[[-.508,-.49,schwarz],[-.49,-.474,gelb],[-.474,-.456,schwarz],[-.17,-.135,gelb],[-.128,-.095,schwarz]],bund:schwarz,saum:gelb,bart:'stoppeln',frisur:'kurz'},R=>{
-hut('kappe',0x151522);oval(KOPF,0x0d0e18,0,.246,.172,.073,.04,.014);kiste(KOPF,gelb,.036,.224,.19,.019,.023,.008)
-kette(R,gelb,.0,.013);for(let i=0;i<6;i++)oval(TORSO,stahlgrau,.012,.46-i*.084,schnitt(R,.46-i*.084)[3]-schnitt(R,.46-i*.084)[2]-.004,.012,.012,.008)
-kette(R,0xe9b93c,.13,.0085);for(let s of [-1,1])oval(KOPF,creme,s*.158,.115,.0,.009,.009,.009)}],
+lakuee:k=>{k=k||{};let j=GARDEROBE.jacke[k.jacke]||GARDEROBE.jacke.kings,h=GARDEROBE.hose[k.hose]||GARDEROBE.hose.jeans,s=GARDEROBE.schuhe[k.schuhe]||GARDEROBE.schuhe.turn
+return [{haar:0x1c1418,bart:'stoppeln',frisur:['muetze','bommel','bucket','weihnacht','rueck'].includes(k.kopf)?'hut':'kurz',...h,...s,...j[0]},R=>{(GARDEROBE.kopf[k.kopf]||GARDEROBE.kopf.kappe)();GARDEROBE.brille[k.brille]?.();GARDEROBE.hals[k.hals]?.(R);j[1]?.(R)
+for(let q of [-1,1])oval(KOPF,creme,q*.158,.115,.0,.009,.009,.009)}]},
 seb:()=>[{gr:.97,stoff:0x2b3547,hose:0x3d4450,schuh:0x25a0c0,haar:0x4a2f22,frisur:'kurz',bart:'stoppeln',hoodie:1,druck:DRUCK.seb,dy0:.19,dy1:.47,dw:.6,taschen:1,laecheln:.8,steh:'werkzeug',augen:0x3c6a86},()=>{
 kopfhoerer(0,0x20222e,0x3fd4ff,true)
 walze(TORSO,0xd8a83a,.235,-.02,.0,.045,.05,PI/2,0,0,12);stab(TORSO,0x2a2a34,[-.21,-.12,-.09],[-.23,.03,-.07],.012);for(let i=0;i<3;i++)walze(ELLE,[0x3fd4ff,schwarz,0xffd34a][i],-.017,-.2+i*.014,-.045,.066,.01)}],
@@ -321,14 +347,19 @@ function bauen(id,o,zusatz,detail){
 fein=detail;let br=(o.br||1)*(o.frau?.92:1),r=ruhe(br);neuB(r);o.haut??=HAUT[0]
 let R=koerper(o);kopf(o);if(o.bart)bart(o.bart,mix(o.haar??0,0x1a1014,.15),o.haut);if(o.frisur)frisur(o.frisur,o.haar??0x2a1c20);zusatz?.(R)
 let model=group(scene),K=r.map((p,i)=>{let k=new T.Bone(),e=ELTERN[i],q=e<0?[0,0,0]:r[e];k.position.set(p[0]-q[0],p[1]-q[1],p[2]-q[2]);return k})
-K.forEach((k,i)=>(ELTERN[i]<0?model:K[ELTERN[i]]).add(k));netz(model,K)
+K.forEach((k,i)=>(ELTERN[i]<0?model:K[ELTERN[i]]).add(k));let haut=netz(model,K)
 let gr=o.gr||1;K[BODY].scale.setScalar(gr)
 let blob=ground(model,shadow,0,.021,0,1.2*br,.85)
 let hand=[ELLE,ELLE+2].map((k,i)=>group(K[k],(i?1:-1)*GRIFF[0],GRIFF[1],GRIFF[2]))
 model.visible=false
 let a={model,body:K[BODY],torso:K[TORSO],head:K[KOPF],arms:[K[ARM],K[ARM+2]],elle:[K[ELLE],K[ELLE+2]],legs:[K[BEIN],K[BEIN+3]],knie:[K[KNIE],K[KNIE+3]],fuss:[K[FUSS],K[FUSS+3]],hand,blob,kind:id,name:LEUTE[id]?.name,x:0,z:0,angle:0,hp:100,pace:zuf()*6,punch:0,hit:0,down:0,wait:0,
-gr,spricht:false,steh:o.steh||'normal',schlaefrig:o.schlaefrig||0,buckel:o.buckel||0,_k:K,_uhr:zuf()*20,_seit:0,_name:'',_req:{},_stil:haltNr++%3}
+haut,gr,spricht:false,steh:o.steh||'normal',schlaefrig:o.schlaefrig||0,buckel:o.buckel||0,_k:K,_uhr:zuf()*20,_seit:0,_name:'',_req:{},_stil:haltNr++%3}
 K[SCHIRM].scale.setScalar(.0001);haltung(a,0,'stehen');return a}
+/** Spielfigur umziehen: neues Netz auf dieselben Knochen, k = {jacke,kopf,brille,schuhe,hose,hals} */
+export function umziehen(a,k){
+let alt=a.haut;if(!alt)return;let [o,zusatz]=KLEIDER.lakuee(k);fein=true;neuB(ruhe(1));o.haut??=HAUT[0]
+let R=koerper(o);kopf(o);bart(o.bart,mix(o.haar,0x1a1014,.15),o.haut);frisur(o.frisur,o.haar);zusatz(R)
+let g=group(a.model),neu=netz(g,a._k);g.remove(neu);a.model.remove(g);neu.skeleton.dispose();neu.bind(alt.skeleton,alt.bindMatrix);alt.removeFromParent();alt.geometry.dispose();a.model.add(neu);a.haut=neu}
 export function figur(id,neu=false){
 if(id==='passant')return passant()
 if(!KLEIDER[id])id='platz1'
@@ -364,7 +395,7 @@ for(let q of [-1,1]){oval(HUND,c2,q*.062,.17,-.25,.018,.055,.03,0,0,q*.4);oval(H
 walze(HUND,0xc93a44,0,.055,-.2,.07,.022,1.0)
 stab(HUND,0xc93a44,[0,.08,-.18],[.255,.4,.19],.008,(X,Y)=>[[Y>.25?ELLE:HUND,1]],4)}
 },false)
-a.hund=hund;a.schirm=schirm;a.steh=hund&&a.steh==='verschraenkt'?'normal':a.steh;return a}
+a.hund=hund;a.frau=frau;a.oma=alt;a.schirm=schirm;a.steh=hund&&a.steh==='verschraenkt'?'normal':a.steh;return a}
 
 // ---------- Requisiten, erst gebaut wenn gebraucht ----------
 function ding(eltern,malen){fein=true;neuB([[0,0,0]]);let g=group(eltern);malen();netz(g);return g}
