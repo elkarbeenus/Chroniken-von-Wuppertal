@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Test auf der echten Grafikkarte: gpu.py [SKRIPT.js] [--sek 300] [--dichte 2]. --dichte 2 rechnet auf einem 1080p-Monitor in 4K. Öffnet ein eigenes Brave-Vollbild mit eigenem Testprofil.
-Startet nicht, solange pengvin läuft. Bricht ab, wenn ein Bild länger als 2,5 s braucht oder die Karte wegfällt."""
+STAND='{…}' als Umgebungsvariable: mit diesem Spielstand starten. Startet nicht, solange pengvin läuft. Bricht ab, wenn ein Bild länger als 2,5 s braucht oder die Karte wegfällt."""
 import os,sys,re,subprocess,threading,functools,time,base64,urllib.parse,shutil,signal
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 if subprocess.run(['pgrep','-x','pengvin'],stdout=subprocess.DEVNULL).returncode==0:sys.exit('pengvin läuft noch, kein GPU-Test')
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));D=R+'/dist';a=sys.argv[1:];sek=int(a[a.index('--sek')+1]) if '--sek' in a else 300
 skript=open(a[0] if a and a[0].endswith('.js') else R+'/werk/gpu_mess.js',encoding='utf8').read();fertig=threading.Event();os.makedirs(R+'/werk/bilder',exist_ok=True)
-src=open(R+'/werk/pruef.py').read();KOPF=re.search(r"KOPF='''(.*?)'''",src,re.S).group(1);KOPF=KOPF[KOPF.index('loseContext()}')+14:];KOPF=(f"for(let [k,v] of [['devicePixelRatio',{a[a.index('--dichte')+1]}],['innerWidth',1920],['innerHeight',1080]])Object.defineProperty(window,k,{{get:()=>v}});" if '--dichte' in a else '')+KOPF;SP=re.search(r"SP='''(.*?)'''",src,re.S).group(1)
+src=open(R+'/werk/pruef.py').read();KOPF=re.search(r"KOPF='''(.*?)'''",src,re.S).group(1);KOPF=KOPF[KOPF.index('loseContext()}')+14:];KOPF="globalThis.WESTEND_WARM=1;for(let k of ['keydown','keyup','mousedown','mouseup','mousemove','click','wheel','pointerdown','pointermove','pointerup','gamepadconnected'])addEventListener(k,e=>{if(e.isTrusted){e.stopImmediatePropagation();e.preventDefault()}},{capture:true,passive:false});Object.defineProperty(Navigator.prototype,'getGamepads',{value:()=>[],writable:true,configurable:true});"+KOPF;KOPF=(f"for(let [k,v] of [['devicePixelRatio',{a[a.index('--dichte')+1]}],['innerWidth',1920],['innerHeight',1080]])Object.defineProperty(window,k,{{get:()=>v}});" if '--dichte' in a else '')+KOPF;SP=re.search(r"SP='''(.*?)'''",src,re.S).group(1)
 class H(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.js':'text/javascript','.gz':'application/octet-stream'}
     def do_POST(s):
@@ -17,8 +17,8 @@ class H(SimpleHTTPRequestHandler):
         s.send_response(204);s.end_headers()
     def do_GET(s):
         if s.path.split('?')[0]!='/_gpu':return super().do_GET()
-        t=open(D+'/funk.html',encoding='utf8').read();i=t.index('<script type="module">')
-        b=(t[:i]+'<script>'+KOPF+'</script><script type="module">'+SP+'try{\n'+skript+"\n}catch(e){await sag('FEHLER '+(e.stack||e))}\nawait sag('__ENDE__')</script></body></html>").encode()
+        t=open(D+('/funk.html' if os.path.exists(D+'/funk.html') else '/index.html'),encoding='utf8').read();i=t.index('<script type="module">')
+        b=(t[:i]+'<script>'+KOPF+'</script><script type="module">'+('globalThis.STAND='+os.environ['STAND']+';' if os.environ.get('STAND') else '')+SP.replace('{q:0,','{q:2,').replace('while(G.movie)G.next(true)','for(let n=0;n<60&&G.movie;n++)G.next(true)')+'try{\n'+skript+"\n}catch(e){await sag('FEHLER '+(e.stack||e))}\nawait sag('__ENDE__')</script></body></html>").encode()
         s.send_response(200);s.send_header('Content-Type','text/html; charset=utf-8');s.send_header('Content-Length',str(len(b)));s.end_headers();s.wfile.write(b)
     def end_headers(s):s.send_header('Cache-Control','no-store');super().end_headers()
     def log_message(s,*a):pass

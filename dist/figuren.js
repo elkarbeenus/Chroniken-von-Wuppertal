@@ -28,7 +28,8 @@ stahl:{name:'Dr. Viktoria Stahl',rolle:'Chefin von TALWERK Energie',farbe:'#e8ee
 polizist:{name:'Hauptkommissarin Brandt',rolle:'Polizei',farbe:'#7f9fe8'},
 sani:{name:'Sani',rolle:'Rettungsdienst',farbe:'#ff8a5a'},
 schlaeger:{name:'Schläger',rolle:'Ärger',farbe:'#b0a0a0'},
-passant:{name:'Passant',rolle:'Wuppertal',farbe:'#e0d8d0'}}
+passant:{name:'Passant',rolle:'Wuppertal',farbe:'#e0d8d0'},
+streife1:{name:'Wachtmeister Pütz',rolle:'Streife',farbe:'#7f9fe8'},streife2:{name:'Wachtmeisterin Kowalski',rolle:'Streife',farbe:'#9fb8ff'},streife3:{name:'Anwärter Lütkemeier',rolle:'Streife',farbe:'#a8d0f0'}}
 
 const zuf=Math.random,aus=a=>a[Math.floor(zuf()*a.length)],glatt=t=>(t=clamp(t,0,1))*t*(3-2*t)
 const mix=(a,b,t)=>new T.Color(a).lerpColors(new T.Color(a),new T.Color(b),t).getHex(),licht=(c,f=1.35)=>new T.Color(c).multiplyScalar(f).getHex()
@@ -324,6 +325,9 @@ oval(TORSO,0xdfe6f0,.12,.4,-.188,.02,.02,.008);kiste(TORSO,0x36c0a0,.12,.4,-.196
 polizist:()=>[{gr:.98,frau:1,br:1.04,stoff:0x1f3157,hose:0x182440,schuh:0x14141c,sohle:0x0c0c12,schuhart:'stiefel',haar:0x6a3a24,frisur:'zopf',wimpern:1,laecheln:.1,druck:DRUCK.polizei,dy0:.28,dy1:.46,dw:.56,ruecken:DRUCK.polizei,guertel:0x14141c,kragen:0x1f3157,taschen:1,weit:.01,steh:'huefte'},R=>{
 hut('polizei',0x1f3157);for(let s of [-1,1]){kiste(TORSO,0x8fb0e8,s*.2,.532,0,.08,.012,.06,0,0,s*-.45);kiste(TORSO,0x14141c,s*.21,-.11,-.09,.05,.1,.05,0,s*-.6)}
 walze(TORSO,0x14141c,-.23,-.12,.05,.02,.2);kiste(TORSO,0x20222c,-.13,.47,-.175,.04,.075,.03);flicken(TORSO,0xe4eaf4,R,.04,.075,{lift:.007})}],
+streife1:()=>{let [o,z]=KLEIDER.polizist();return [{...o,gr:1,frau:0,br:1.1,bauch:.09,wimpern:0,haar:0x6a5a50,frisur:'kurz',bart:'schnauz',haut:0xe29d74},z]},
+streife2:()=>{let [o,z]=KLEIDER.polizist();return [{...o,gr:.95,haar:0xc9a060,frisur:'bob',laecheln:.6,haut:0xd6a07c},z]},
+streife3:()=>{let [o,z]=KLEIDER.polizist();return [{...o,gr:1.05,frau:0,br:.9,wimpern:0,haar:0x33241f,frisur:'locken',laecheln:.9,haut:0x864531},z]},
 sani:()=>[{gr:.98,stoff:0xe8452c,hose:0xe8452c,schuh:0x20202a,sohle:0x101018,schuhart:'stiefel',haar:0x2c2020,frisur:'kurz',druck:DRUCK.rettung,dy0:.24,dy1:.46,dw:.6,ruecken:DRUCK.rettung,haende:0x5a8fe0,reflex:1,kragen:0xf6f060,taschen:1,weit:.012,laecheln:.5,armband:[[-.42,-.38,0xf4f6e8]]},R=>{
 for(let y of [.0,.1])flicken(TORSO,0xf4f6e8,R,y,y+.05,{lift:.007});kette(R,0x20242e,.11,.01);oval(TORSO,0xd0d6e0,0,.475,-.185,.024,.024,.012)}],
 schlaeger:i=>[[

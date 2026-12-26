@@ -19,6 +19,10 @@ const ui=document.createElement('div');ui.id='leben';ui.innerHTML=`<style>
 #handy h2{font:22px/1 Fat;margin:0 6px 3px;color:var(--y);text-transform:uppercase}#handy>p{margin:0 6px 10px;font:14px/1.35 Arial;color:#c8ccd8}
 #handy .z{display:grid;grid-template-columns:12px 1fr auto;gap:0 10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer}#handy .z i{width:12px;height:12px;border-radius:50%}#handy .z b{color:#fff;font-size:18px}#handy .z small{color:#aab1c4;font:13px/1.3 Arial;letter-spacing:0;grid-column:2/4}#handy .z em{font:13px Bar;color:var(--y);font-style:normal}
 #handy .z.an{background:var(--y)}#handy .z.an *{color:#111726}#handy .z.zu{opacity:.45}#handy footer{font:13px Arial;color:#8b91a8;padding:9px 6px 0}
+#handy .leiste{display:flex;justify-content:space-between;font:14px Bar,Arial;color:#c8ccd8;margin:-6px 8px 10px}
+#handy .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px}#handy .app{position:relative;text-align:center;padding:9px 2px 7px;border-radius:14px;cursor:pointer}#handy .app i{display:block;width:58px;height:58px;margin:0 auto 6px;border-radius:15px;font:30px/58px Fat;font-style:normal;color:#111726}#handy .app b{display:block;font:15px/1.15 Bar,Arial;color:#fff}#handy .app small{display:block;font:12px/1.2 Arial;color:#aab1c4;letter-spacing:0;margin-top:2px}#handy .app.an{background:#ffffff26;outline:3px solid var(--y)}#handy .app u{position:absolute;right:16%;top:3px;min-width:20px;font:14px/20px Bar;background:#ff5b5e;color:#fff;border-radius:10px;text-decoration:none}
+#handy .note{background:#ffffff1a;border-radius:12px;padding:9px 12px;margin:0 2px 10px;font:14px/1.35 Arial;color:#fff}
+#handy .inhalt{font:15px/1.4 Arial;color:#dfe3ee}#handy .inhalt button{display:block;width:100%;margin:6px 0;padding:10px 12px;text-align:left;border:0;border-radius:10px;background:#28314c;color:#fff;font:17px/1.25 Bar,Arial;cursor:pointer}#handy .inhalt button:disabled{opacity:.45}#handy .inhalt .an{outline:3px solid var(--y);outline-offset:-1px}#handy .inhalt button.an{background:var(--y);color:#111726}
 #lziel{transform:translate(-50%,-100%);text-align:center;white-space:nowrap;font-size:15px;background:#111320d8;border-bottom:3px solid #5fe3d0;border-radius:4px;padding:3px 9px}
 .blase{transform:translate(-50%,-100%);max-width:270px;background:#fffdf4;color:#1b1d2b;font:15px/1.3 Bar,Arial;padding:7px 12px;border-radius:14px;text-shadow:none;text-align:center;box-shadow:0 2px 8px #0006}.blase:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fffdf4}</style><div id="handy" hidden></div><div id="lziel" hidden></div>`
 $('hud').append(ui);const handyE=ui.querySelector('#handy'),zielE=ui.querySelector('#lziel'),v3=new T.Vector3()
@@ -29,14 +33,38 @@ const projiziere=(o,h,e)=>{v3.set(o.x,(o.y??P.y)+h,o.z).project(G.camera);return
 const lampe=new T.Mesh(new T.CylinderGeometry(1,1,40,20,1,true),flat(0x5fe3d0,null,{transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false}));lampe.visible=false;scene.add(lampe)
 
 // ---------- Auswahlliste (Handy und Entscheidungen auf der Straße) ----------
-let liste=null
-function zeigeListe(l){liste=l;l.i=l.i??0;while(l.e[l.i]?.zu&&l.i<l.e.length-1)l.i++;male()}
-function male(){handyE.hidden=!liste;if(!liste)return;handyE.replaceChildren();let h=document.createElement('h2'),p=document.createElement('p');h.textContent=liste.titel;p.textContent=liste.text||'';handyE.append(h);if(liste.text)handyE.append(p)
+let liste=null,schirm=null,maus=false
+// Handy-Apps anderer Module: (G.apps??=[]).push({id,name,farbe,zeichen,info(){return 'kurzer Text'},neu(){return Zahl für das rote Schild},oeffne(el,zurueck){…}})
+// el füllen mit h3, p und <button> (oder Elementen mit Klasse "wahl"). Pfeile, Enter, Maus und Controller wählen daraus, Esc geht zurück.
+// Eigene Tasten: el.taste=k=>true. Aufräumen beim Schließen: el.zu=()=>{}. Neu zeichnen: el.replaceChildren(…), die Auswahl bleibt stehen.
+G.apps??=[]
+function zeigeListe(l){schirmZu();liste=l;l.i=l.i??0;while(l.e[l.i]?.zu&&l.i<l.e.length-1)l.i++;male()}
+function male(){mausFrei();if(schirm)return maleSchirm();handyE.hidden=!liste;if(!liste)return;handyE.replaceChildren();let h=document.createElement('h2'),p=document.createElement('p');h.textContent=liste.titel;p.textContent=liste.text||'';handyE.append(h);if(liste.text)handyE.append(p)
 liste.e.forEach((e,i)=>{let z=document.createElement('div');z.className='z'+(i===liste.i?' an':'')+(e.zu?' zu':'');let f=document.createElement('i'),b=document.createElement('b'),m=document.createElement('em'),s=document.createElement('small');f.style.background=e.farbe||'transparent';b.textContent=e.t;m.textContent=e.rechts||'';s.textContent=e.info||'';z.append(f,b,m);if(e.info)z.append(s);z.onclick=()=>{liste.i=i;nimm()};handyE.append(z);if(i===liste.i)setTimeout(()=>z.scrollIntoView?.({block:'nearest'}))})
-let f=document.createElement('footer');f.textContent='↑ ↓ auswählen · Enter nehmen · '+(liste.fest?'Weitergehen geht auch':'N zurück');handyE.append(f)}
-function nimm(){let l=liste,e=l?.e[l.i];if(!e||e.zu)return G.tone(190,.12,.04);G.tone(690,.07,.04);if(!e.bleib)liste=null;e.tu?.();male()}
-function zurueck(){let l=liste;liste=null;if(l?.zurueck)l.zurueck();G.tone(360,.07,.03);male()}
-const rolle=n=>{let l=liste;l.i=(l.i+n+l.e.length)%l.e.length;G.tone(520,.04,.02);male()}
+let f=document.createElement('footer');f.textContent='↑ ↓ auswählen · Enter nehmen · '+(liste.fest?'Weitergehen geht auch':'Esc zurück · N weg');handyE.append(f)}
+function nimm(){if(schirm)return schirmNimm();let l=liste,e=l?.e[l.i];if(!e||e.zu)return G.tone(190,.12,.04);G.tone(690,.07,.04);if(!e.bleib)liste=null;e.tu?.();male()}
+function zurueck(){if(schirm){let s=schirm;schirmZu();G.tone(360,.07,.03);if(s.app)return handy();return male()}let l=liste;liste=null;if(l?.zurueck)l.zurueck();G.tone(360,.07,.03);male()}
+const rolle=n=>{if(schirm)return schirmRolle(n);let l=liste;l.i=(l.i+n+l.e.length)%l.e.length;G.tone(520,.04,.02);male()}
+
+/** Solange das Handy offen ist, gehört die Maus dem Handy */
+function mausFrei(){let auf=!!(liste&&!liste.fest||schirm);if(auf===maus)return;maus=auf;if(auto())return;G.mausFrei=auf;if(auf)document.exitPointerLock?.();else if(!G.paused&&!G.movie)try{$('screen').requestPointerLock()?.catch?.(()=>{})}catch{}}
+function schirmZu(){let s=schirm;schirm=null;if(s?.el?.zu)try{s.el.zu()}catch(e){console.error('Handy-App',e)}}
+function allesZu(){schirmZu();liste=null;male()}
+const wahlen=()=>[...handyE.querySelectorAll(schirm.app?'.inhalt button:not(:disabled),.inhalt .wahl,.inhalt input,.inhalt select':'.app')].filter(e=>!e.hidden)
+function markiere(rollen){if(!schirm)return;let l=wahlen();schirm.i=clamp(schirm.i,0,Math.max(0,l.length-1));l.forEach((e,i)=>e.classList.toggle('an',i===schirm.i));if(rollen)l[schirm.i]?.scrollIntoView?.({block:'nearest'})}
+function schirmRolle(n){let l=wahlen();if(!l.length){handyE.scrollTop+=n*70;return}if(schirm.i+n<0||schirm.i+n>=l.length)n=schirm.app||Math.abs(n)===1?n>0?-schirm.i:l.length-1-schirm.i:0;schirm.i+=n;G.tone(520,.04,.02);markiere(true)}
+function schirmNimm(){let e=wahlen()[schirm.i];if(!e)return;G.tone(690,.07,.04);['INPUT','SELECT'].includes(e.tagName)&&e.type!=='checkbox'?e.focus():e.click();setTimeout(markiere)}
+handyE.addEventListener('click',v=>{if(!schirm)return;let i=wahlen().findIndex(e=>e.contains(v.target));if(i>=0)schirm.i=i;if(v.target.tagName==='BUTTON')v.target.blur();setTimeout(markiere)})
+const uhr=()=>{let m=(K.uhr/6|0)%60;return ({tag:'12:',abend:'18:',nacht:'23:'}[S.welt.zeit]||'12:')+String(m).padStart(2,'0')},kopf=()=>{let d=document.createElement('div');d.className='leiste';for(let t of [uhr(),S.welt.strom?'▂▄▆ Tal-Netz':'kein Netz',S.cash.toLocaleString('de-DE')+' €']){let s=document.createElement('span');s.textContent=t;d.append(s)}return d}
+const fuss=t=>{let f=document.createElement('footer');f.textContent=t;return f}
+function maleSchirm(){handyE.hidden=false;handyE.replaceChildren(kopf());if(schirm.app)return
+if(K.post){let n=document.createElement('div');n.className='note';n.textContent=K.post;handyE.append(n)}
+let g=document.createElement('div');g.className='apps';for(let a of G.apps){let d=document.createElement('div'),i=document.createElement('i'),b=document.createElement('b'),s=document.createElement('small'),n=0,t='';try{n=a.neu?.()||0;t=a.info?.()||''}catch(e){console.error('Handy-App '+a.id,e)}d.className='app';i.style.background=a.farbe||'#fff';i.textContent=a.zeichen||a.name[0];b.textContent=a.name;s.textContent=t;d.append(i,b,s);if(n){let u=document.createElement('u');u.textContent=n;d.append(u)}d.onclick=()=>app(a.id);g.append(d)}
+handyE.append(g,fuss('Pfeile auswählen · Enter öffnen · N weg'));markiere(true)}
+/** Eine App öffnen, auch von außen: G.handy.oeffne('wohnen') */
+function app(id){let a=G.apps.find(a=>a.id===id);if(!a||auftrag()||E.dialog)return false;schirmZu();liste=null;if(a.direkt){male();a.direkt();return true}
+schirm={app:a,i:0};let el=schirm.el=document.createElement('div');el.className='inhalt';male();let h=document.createElement('h2');h.textContent=a.name;handyE.append(h,el,fuss('Pfeile auswählen · Enter nehmen · Esc zurück · N weg'));handyE.scrollTop=0
+try{a.oeffne(el,zurueck)}catch(e){console.error('Handy-App '+id,e);el.textContent='Diese App ist gerade abgestürzt. Wie im echten Leben.'}markiere();return true}
 
 // ---------- Freunde: wer ist erreichbar, wie eng seid ihr ----------
 const punkte=id=>K.wert[id]||0,stufe=id=>[20,50,90].filter(n=>punkte(id)>=n).length
@@ -75,15 +103,15 @@ if(P.mode==='foot'&&!P.raum){let w=P.yaw+PI+(Math.random()-.5),p=W.safe(P.x+sin(
 if(P.mode==='car')G.geraeusch('tuer');sagt(id,satz(id,'da'));G.save()}
 function tschuess(id,leise){let a=begleiter.find(b=>b.id===id);meine.delete(id);K.dabei=[...meine];if(a){sitzAuf(a);G.mitkommen(begleiter.map(b=>b.id).filter(b=>b!==id))}if(!leise)sagt(id,satz(id,'weg'));G.save()}
 /** Aufträge gehen vor: alle Freiwilligen gehen, wer zum Auftrag gehört, bleibt */
-function raeumen(){kommt.length=0;liste=null;male();versteck=null;let q=G.Q.stand?.s?.mit||[],alle=[...meine];meine.clear();K.dabei=[];for(let a of begleiter)sitzAuf(a);for(let id of alle)if(!q.includes(id)){let a=begleiter.find(b=>b.id===id);if(a){a.model.visible=false;begleiter.splice(begleiter.indexOf(a),1)}}treffenEnde();E.ende(true)}
+function raeumen(){kommt.length=0;allesZu();versteck=null;let q=G.Q.stand?.s?.mit||[],alle=[...meine];meine.clear();K.dabei=[];for(let a of begleiter)sitzAuf(a);for(let id of alle)if(!q.includes(id)){let a=begleiter.find(b=>b.id===id);if(a){a.model.visible=false;begleiter.splice(begleiter.indexOf(a),1)}}treffenEnde();E.ende(true)}
 
 // ---------- Fähigkeiten ----------
 let turbo=0,rabatt=0,versteck=null,brot=()=>K.brot||0,geld=S.cash
 const drohnen=r=>G.enemies.filter(e=>e.live&&!e.mensch&&!e.boss&&d2(e,P)<r)
 const TU={
-seb(){turbo=10;P.en=100;let n=G.enemies.filter(e=>e.police).length;G.clearFoes(e=>e.police);for(let e of drohnen(120))e.next=12;if(n)P.heat=Math.max(0,P.heat-1);G.pulse(P.x,P.y+1,P.z,14);G.say(n?n+' Drohnen fallen vom Himmel · Turbo 10 s':'Turbo 10 s',2.6)},
+seb(){turbo=10;P.en=100;let n=G.polizei?.aktiv();if(n)G.polizei.frei();for(let e of drohnen(120))e.next=12;G.pulse(P.x,P.y+1,P.z,14);G.say(n?'Polizeifunk spielt jetzt Schlager · Turbo 10 s':'Turbo 10 s',2.6)},
 lakruemeli(){P.hp=P.en=100;let c=P.car||(d2(G.getaway,P)<60?G.getaway:null);if(c){c.bump=0;for(let k of ['schaden','kaputt','delle'])if(typeof c[k]==='number')c[k]=0;G.reparieren?.(c)}rabatt=300;geld=S.cash;G.geraeusch('schalter');G.say((c?'Auto repariert · ':'')+'30 % Rabatt für 5 Minuten',3)},
-ziege(){P.heat=Math.max(0,P.heat-2);if(!P.heat)G.clearFoes(e=>e.police);for(let a of peds){a.flee=0}P.shake=0;P.hp=Math.min(100,P.hp+30);G.say(P.heat?'Fahndung gesenkt':'Alles ruhig',2.4)},
+ziege(){let n=G.polizei?.aktiv();G.polizei?.frei();P.heat=0;for(let a of peds){a.flee=0}P.shake=0;P.hp=Math.min(100,P.hp+30);G.say(n?'Ziege hat mit der Streife geredet. Die gehen jetzt spazieren.':'Alles ruhig',2.6)},
 kraehe(){let p=E.platz(35,85)||E.platz(20,130);if(!p)return false;versteck={...p,name:pick(['Hinter dem Altglas','Der tote Briefkasten','Die geheime Ecke','Das Versteck mit den Chips'])};G.say('Versteck: '+versteck.name+' · '+Math.round(d2(p,P))+' m',3)},
 ayhmed(){let c=P.car||G.getaway,s=W.safe(P.x,P.z,1);if(!s||P.raum)return false;let w=P.mode==='car';if(!w&&P.mode!=='foot')return false
 Object.assign(c,{x:s.x,z:s.z,y:W.ground(s.x,s.z,W.height(s.x,s.z)+1),angle:s.angle,drift:s.angle,speed:0,steer:0,live:true,stolen:true,fall:0});if(!w)c.r=null;for(let o of G.traffic)if(o!==c&&d2(o,c)<7)o.live=false;G.seat(c,1);c.model.visible=true;if(w){P.x=c.x;P.z=c.z;P.y=c.y;P.yaw=c.angle;P.heat=Math.max(0,P.heat-1)}else if(d2(s,P)<40)G.einsteigen(c);G.blende(.4);G.say(w?'Zurück auf der Straße':'Dein Wagen, frisch vom Haken',2.4)},
@@ -97,9 +125,12 @@ let k=['halb','nah','schulter'];G.play(z.map((b,n)=>({...b,mit:[b.wer==='lakuee'
 function plauder(id){let l=lage(),f=FREUNDE[id].plauder.filter(p=>passt(p[0],l)),b=f.filter(p=>p[0]);return neu(b.length&&Math.random()<.6?b:f,p=>p[1])?.[1]}
 
 // ---------- Das Handy ----------
-function handy(){if(auftrag())return G.say('Das Handy bleibt in der Tasche. Erst der Auftrag.',2);if(E.dialog)return
-zeigeListe({titel:'Handy',text:K.post?K.post:'Wen rufst du an?',e:[...sichtbare().map(id=>{let r=rest(id);return {t:name(id),farbe:LEUTE[id].farbe,rechts:'♥'.repeat(stufe(id)+1),info:da(id)?'ist bei dir · '+KANN[id].name+(r?' in '+r+' s':' bereit'):kommt.some(k=>k.id===id)?'ist unterwegs':weg(id)?'geht nicht ran':LEUTE[id].rolle,bleib:da(id),tu:()=>da(id)?freund(id):rufe(id)}}),{t:'Treffen',farbe:'#5fe3d0',info:tr?'Läuft: '+tr.d.name:'Etwas zusammen machen, ganz ohne Druck',bleib:true,tu:treffenListe},{t:'Fotomodus',farbe:'#c79bff',info:'Taste B',tu:()=>foto.start()}]});K.post=null}
-function freund(id){let i=FREUNDE[id].tief.findIndex((t,i)=>stufe(id)>i&&!(K.reden[id]>i)),r=rest(id);zeigeListe({titel:name(id),text:STUFEN[stufe(id)]+' · '+punkte(id)+' von 100',zurueck:handy,e:[{t:KANN[id].name,farbe:LEUTE[id].farbe,info:KANN[id].info,rechts:r?r+' s':'bereit',tu:()=>kann(id)},{t:'Reden',info:i<0?'Einfach so':'„'+FREUNDE[id].tief[i][0]+'“',rechts:i<0?'':'neu',tu:()=>reden(id)},{t:'Bis später',info:name(id)+' geht nach Hause',tu:()=>tschuess(id)}]})}
+function handy(){if(auftrag())return G.say('Das Handy bleibt in der Tasche. Erst der Auftrag.',2);if(E.dialog||G.movie)return;liste=null;schirmZu();schirm={i:0};G.tone(520,.05,.03);male()}
+function freunde(){zeigeListe({titel:'Freunde',text:K.post?K.post:'Wen rufst du an?',zurueck:handy,e:[...sichtbare().map(id=>{let r=rest(id);return {t:name(id),farbe:LEUTE[id].farbe,rechts:'♥'.repeat(stufe(id)+1),info:da(id)?'ist bei dir · '+KANN[id].name+(r?' in '+r+' s':' bereit'):kommt.some(k=>k.id===id)?'ist unterwegs':weg(id)?'geht nicht ran':LEUTE[id].rolle,bleib:da(id),tu:()=>da(id)?freund(id):rufe(id)}})]});K.post=null}
+G.apps.unshift({id:'freunde',name:'Freunde',farbe:'#7fb2ff',zeichen:'♥',info:()=>meine.size?meine.size+' dabei':'anrufen',neu:()=>K.post?1:0,direkt:freunde},{id:'treffen',name:'Treffen',farbe:'#5fe3d0',zeichen:'☕',info:()=>tr?'läuft':'ohne Druck',direkt:()=>treffenListe()},{id:'kamera',name:'Kamera',farbe:'#c79bff',zeichen:'◉',info:()=>K.fotos+' Bilder',direkt:()=>foto.start()})
+/** Nachricht aufs Handy, z.B. G.handy.nachricht('Wohnung in der Nordstadt frei') */
+G.handy={oeffne:app,zu:allesZu,get offen(){return !!(liste||schirm)},nachricht(t){K.post=t;if(auto())return;G.geraeusch('handy');G.say('Neue Nachricht · N öffnet das Handy',3)}}
+function freund(id){let i=FREUNDE[id].tief.findIndex((t,i)=>stufe(id)>i&&!(K.reden[id]>i)),r=rest(id);zeigeListe({titel:name(id),text:STUFEN[stufe(id)]+' · '+punkte(id)+' von 100',zurueck:freunde,e:[{t:KANN[id].name,farbe:LEUTE[id].farbe,info:KANN[id].info,rechts:r?r+' s':'bereit',tu:()=>kann(id)},{t:'Reden',info:i<0?'Einfach so':'„'+FREUNDE[id].tief[i][0]+'“',rechts:i<0?'':'neu',tu:()=>reden(id)},{t:'Bis später',info:name(id)+' geht nach Hause',tu:()=>tschuess(id)}]})}
 
 // ---------- Treffen ----------
 let tr=null
@@ -182,7 +213,7 @@ let id=pick(ids);sagt(id,plauder(id))}
 function nachricht(dt){if(auto()||meine.size||tr||(post-=dt)>0)return;post=420+Math.random()*240;let d=pick(TREFFEN.filter(d=>{let o=offen(d);return o&&!o.zu}));if(!d)return;let id=pick(d.leute);K.post=name(id)+': „'+d.name+'? '+d.info+'“';G.geraeusch('handy');G.say('Nachricht von '+name(id)+' · N öffnet das Handy',4)}
 
 // ---------- Zusammenbau ----------
-const E=ereignisse(G,{blase,zeigeListe,da,mehr,platzFrei:()=>!tr,sagt,merke,K,auto,liste:()=>liste,listeWeg(){liste=null;male()},erreichbar:id=>!weg(id)}),foto=fotomodus(G,{K,hum,zu:()=>{liste=null;male()},fertig:n=>E.fotoFertig(n)})
+const E=ereignisse(G,{blase,zeigeListe,da,mehr,platzFrei:()=>!tr,sagt,merke,K,auto,liste:()=>liste||schirm,listeWeg(){allesZu()},erreichbar:id=>!weg(id)}),foto=fotomodus(G,{K,hum,zu:()=>allesZu(),fertig:n=>E.fotoFertig(n)})
 let start=true,altAuftrag=false
 const ziel=()=>versteck?{...versteck,t:versteck.name}:tr?.phase==='hin'?{...trOrt(),t:tr.d.name}:E.ziel()
 function tick(dt){K.uhr+=dt
@@ -198,33 +229,35 @@ if(meine.size&&(zeitDa+=dt)>15){zeitDa=0;for(let id of [...meine])mehr(id,1)}
 if(turbo>0){turbo-=dt;let c=P.car;if(P.mode==='car'&&G.mixed()[0]>0&&c.speed<44)c.speed=Math.min(44,c.speed+16*dt);P.en=100}
 if(rabatt>0){rabatt-=dt;let n=geld-S.cash;if(n>0&&n!==50&&n<3000){let z=Math.max(1,Math.round(n*.3));S.cash+=z;G.say('Rabatt von Lakrümeli: '+z+' € zurück',2)}}geld=S.cash
 if(K.brot&&P.hp>0&&P.hp<30){K.brot=0;P.hp=100;G.say('Ernas Butterbrot. Gerade rechtzeitig.',2.6)}
-if(versteck){if(d2(P,versteck)<3.2&&P.mode!=='air'){versteck=null;P.heat=0;G.clearFoes(e=>e.police);let g=20+Math.random()*5*(4+stufe('kraehe')*3)|0;S.cash+=g;P.hp=P.en=100;G.geraeusch('kasse');G.say('Versteckt. Hier sucht keiner · +'+g+' € und eine Tüte Chips',3.5);G.save()}else if(d2(P,versteck)>260)versteck=null}
+if(versteck){if(d2(P,versteck)<3.2&&P.mode!=='air'){versteck=null;if(G.polizei?.aktiv())G.polizei.frei('versteckt');P.heat=0;let g=20+Math.random()*5*(4+stufe('kraehe')*3)|0;S.cash+=g;P.hp=P.en=100;G.geraeusch('kasse');G.say('Versteckt. Hier sucht keiner · +'+g+' € und eine Tüte Chips',3.5);G.save()}else if(d2(P,versteck)>260)versteck=null}
 if(tr)treffenTick(dt);if(G.movie||G.spielt)return
 E.tick(dt);leute(dt);mitreden(dt);nachricht(dt)
 if((hierT-=dt)<=0){hierT=2;let d=1e9;for(let [n,x,z] of G.VIERTEL){let q=hyp(x-P.x,z-P.z);if(q<d){d=q;hier=n}}}}
 function zuerst(){// E zuerst für Treffen und Ereignisse
 if(auftrag())return false
-if(liste&&G.tap.KeyE&&!liste.fest){G.tap.KeyE=0;nimm();return true}
+if((schirm||liste&&!liste.fest)&&G.tap.KeyE){G.tap.KeyE=0;nimm();return true}
 if(liste?.fest){if(G.tap.KeyE){G.tap.KeyE=0;nimm()}return true}
 if(tr?.phase==='wurf'){G.act(wurf.rest?'Werfen · noch '+wurf.rest:'Kein Ball mehr');if(G.tap.KeyE&&wurf.rest&&d2(P,wurf)>4.5&&P.mode==='foot')werfen();G.tap.KeyE=0;return true}
 if(tr?.phase==='hin'&&(P.mode==='foot'||P.mode==='car'&&Math.abs(P.car.speed)<4)&&!P.raum&&d2(P,trOrt())<(P.mode==='car'?9:tr.d.raum?3:4.5)){G.act('Treffen: '+tr.d.name);if(G.tap.KeyE){G.tap.KeyE=0;trStart()}return true}
 return E.aktion()}
 function taste(k){if(foto.an)return foto.taste(k);if(G.paused)return false
-if(liste){if(k==='ArrowDown'||k==='ArrowUp'){rolle(k==='ArrowDown'?1:-1);return true}if(k==='Enter'||k==='NumpadEnter'){nimm();return true}let n=/^(Digit|Numpad)[1-9]$/.test(k)?+k.slice(-1)-1:-1;if(n>=0&&liste.e[n]){liste.i=n;nimm();return true}if((k==='KeyN'||k==='Escape')&&!liste.fest){zurueck();return true}}
+if(liste){if(k==='ArrowDown'||k==='ArrowUp'){rolle(k==='ArrowDown'?1:-1);return true}if(k==='Enter'||k==='NumpadEnter'){nimm();return true}let n=/^(Digit|Numpad)[1-9]$/.test(k)?+k.slice(-1)-1:-1;if(n>=0&&liste.e[n]){liste.i=n;nimm();return true}if((k==='KeyN')&&!liste.fest){allesZu();return true}if((k==='Escape'||k==='Backspace')&&!liste.fest){zurueck();return true}}
+if(schirm){if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)&&handyE.contains(document.activeElement)){if(k==='Escape'||k==='Enter')document.activeElement.blur();return true}
+if(schirm.el?.taste?.(k))return true;let z=schirm.app?1:3;if(k==='ArrowDown'||k==='ArrowUp'){schirmRolle(k==='ArrowDown'?z:-z);return true}if(k==='ArrowLeft'||k==='ArrowRight'){schirmRolle(k==='ArrowRight'?1:-1);return true}if(k==='Enter'||k==='NumpadEnter'){schirmNimm();return true}if(k==='KeyN'){allesZu();return true}if(k==='Escape'||k==='Backspace'){zurueck();return true}}
 if(k==='KeyN'){handy();return true}if(k==='KeyB'){foto.start();return true}
 if(k==='KeyH'&&P.mode==='car'){for(let f of [392,494])G.tone(f,.38,.06,'sawtooth',0,1);hupe();return true}
 return false}
 /** Tasten des Controllers, bevor das Spiel sie bekommt */
-let aZeit=0;function pad(k){if(foto.an)return true;if(k==='Space'&&performance.now()-aZeit<80)return true;if(k==='Handy'){if(liste)zurueck();else handy();return true}if(!liste)return false
-if(k==='KeyT'||k==='KeyR'){rolle(k==='KeyR'?1:-1);return true}if(k==='JoyA'){aZeit=performance.now();nimm();return true}if(k==='ShiftLeft'&&!liste.fest){zurueck();return true}return false}
+let aZeit=0;function pad(k){if(foto.an)return true;if(k==='Space'&&performance.now()-aZeit<80)return true;if(k==='Handy'){if(liste?.fest)return true;if(liste||schirm)allesZu();else handy();return true}if(!liste&&!schirm)return false
+if(k==='KeyT'||k==='KeyR'){rolle(k==='KeyR'?1:-1);return true}if(k==='JoyA'){aZeit=performance.now();nimm();return true}if(k==='ShiftLeft'&&!liste?.fest){zurueck();return true}return false}
 function bild(dt){const h=G.figur('lakuee');h.geste=null;for(let b of blasen)if(b.t>0&&(b.t-=dt)<=0&&b.a){b.a.spricht=false}
 sitzen(dt);let g=G.movie||auftrag()||P.raum?null:ziel();lampe.visible=!!g;if(g){lampe.position.set(g.x,(g.fern?W.ground(g.x,g.z):g.y)+19,g.z);lampe.scale.set(g.klein?.6:1.3,1,g.klein?.6:1.3);lampe.material.opacity=.2*clamp((d2(g,G.camera.position)-3)/20,.1,1)}E.bild(dt)}
-function hud(){for(let b of blasen){let s=b.t>0&&b.a&&b.a.model.visible&&d2(b.a,P)<45;b.e.hidden=!(s&&projiziere({x:b.a.model.position.x,y:b.a.model.position.y,z:b.a.model.position.z},1.95*(b.a.gr||1),b.e))}
+let markT=0;function hud(){if(schirm&&++markT%15===0)markiere();for(let b of blasen){let s=b.t>0&&b.a&&b.a.model.visible&&d2(b.a,P)<45;b.e.hidden=!(s&&projiziere({x:b.a.model.position.x,y:b.a.model.position.y,z:b.a.model.position.z},1.95*(b.a.gr||1),b.e))}
 let g=auftrag()||P.raum?null:ziel();if(g){let s=projiziere(g,2.6,zielE);if(!s){let w=wrap(Math.atan2(g.x-P.x,P.z-g.z)-P.yaw);zielE.style.left=(w>0?92:8)+'%';zielE.style.top='46%'}let t=g.t+' · '+Math.round(d2(g,P))+' m';if(zielE.textContent!==t)zielE.textContent=t}zielE.hidden=!g}
-function menue(el){let d=document.createElement('div');d.className='knopf';let k=(t,f)=>{let b=document.createElement('button');b.textContent=t;b.onclick=f;d.append(b)};if(!auftrag())k('Handy: Freunde und Treffen · N',()=>{G.pause(false);handy()});k('Fotomodus · B',()=>{G.pause(false);foto.start()});el.append(d)
+function menue(el){let d=document.createElement('div');d.className='knopf';let k=(t,f)=>{let b=document.createElement('button');b.textContent=t;b.onclick=f;d.append(b)};if(!auftrag())k('Handy · N',()=>{G.pause(false);handy()});k('Fotomodus · B',()=>{G.pause(false);foto.start()});el.append(d)
 let p=document.createElement('p');p.textContent=sichtbare().map(id=>name(id)+' '+'♥'.repeat(stufe(id)+1)).join('  ·  ');el.append(p)}
 // Pausenmenü mit dem Controller bedienen: Steuerkreuz wählt, A drückt, B zurück
 if(!globalThis.PAUSENPAD){globalThis.PAUSENPAD='leben';let alt={};setInterval(()=>{if(!G.paused||foto.an||$('pause').hidden){alt=null;return}let p=null;try{p=[...navigator.getGamepads?.()||[]].find(p=>p?.connected&&p.mapping==='standard')}catch{}if(!p)return;let n={a:p.buttons[0]?.pressed,b:p.buttons[1]?.pressed,h:p.buttons[12]?.pressed||p.axes[1]<-.6,r:p.buttons[13]?.pressed||p.axes[1]>.6};if(alt){let l=[...$('pause').querySelectorAll('button')].filter(b=>b.offsetParent&&!b.disabled),i=l.indexOf(document.activeElement);if(n.r&&!alt.r)l[(i+1)%l.length]?.focus();if(n.h&&!alt.h)l[(i-1+l.length)%l.length]?.focus();if(n.a&&!alt.a&&i>=0)l[i].click();if(n.b&&!alt.b)G.pause(false)}alt=n},50)}
 G.hupe=hupe
-G.leben={rufe,kann,reden,tschuess,treffen,handy,taste,pad,weg,mehr,stufe,punkte,meine,kommt,TREFFEN,IDS,E,foto,K,blase,gruppen,raeumen,nimm,passt,plauder,get tr(){return tr},get liste(){return liste},get wurf(){return wurf},get versteck(){return versteck},drin,get scheibe(){return scheibe}}
+G.leben={rufe,kann,reden,tschuess,treffen,handy,taste,pad,weg,mehr,stufe,punkte,meine,kommt,TREFFEN,IDS,E,foto,K,blase,gruppen,raeumen,nimm,passt,plauder,zeigeListe,app,freunde,get schirm(){return schirm},get tr(){return tr},get liste(){return liste},get wurf(){return wurf},get versteck(){return versteck},drin,get scheibe(){return scheibe}}
 return {tick,bild,hud,zuerst,taste,pad,menue}}

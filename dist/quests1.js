@@ -6,28 +6,33 @@ export default [
 
 /* ───────────── Akt 1: Stromsperre ───────────── */
 {id:'q01',nr:1,titel:'Licht aus',haupt:true,geber:'erna',ort:'bude',lohn:200,schritte:[
- {typ:'szene',musik:'dunkel',welt:{strom:true,wetter:'klar',zeit:'nacht'},bilder:[
-  {wer:null,ort:'oelberg',kamera:'drohne',t:'Wuppertal, Ölberg. Dienstag, 21:47 Uhr. In jedem Fenster brennt Licht.'},
-  {wer:'lakuee',ort:'bude',kamera:'total',effekt:'dunkel',t:'In jedem. Außer in unserem Haus.'},
-  {wer:'lakuee',ort:'bude',kamera:'nah',haltung:'traurig',t:'Zehn Stunden Kisten geschleppt. Ich wollte heiß duschen, Nudeln essen und umfallen. In der Reihenfolge.'},
-  {wer:null,ort:'bude',kamera:'boden',t:'An der Haustür klebt ein gelber Zettel. „Anschluss gesperrt. Wir danken für Ihr Verständnis. TALWERK. Energie ist Vertrauen.“'},
-  {wer:'erna',ort:'bude',mit:['lakuee'],kamera:'schulter',t:'Steh da nicht rum wie bestellt und nicht abgeholt, Junge. Komm rein. Ich hab die letzte Kerze.'}]},
+ {typ:'szene',musik:'spannung',welt:{strom:true,wetter:'klar',zeit:'nacht'},bilder:[
+  {wer:null,ort:'oelberg',kamera:'drohne',t:'Wuppertal. Dienstag, 21:43 Uhr. In jedem Fenster brennt Licht. Noch.'},
+  {wer:'erna',raum:'bude',punkt:'tisch',kamera:'nah',t:'Junge? Bei uns im Keller steht einer mit einer Zange. Von TALWERK, sagt er. Ich hab ihm Kekse hingestellt. Die halten ihn vielleicht vier Minuten auf.'},
+  {wer:'lakuee',ort:'doeppersberg',kamera:'nah',effekt:'wackeln',t:'Vier Minuten. Einmal den Berg hoch. Mit dem Wagen von deinem Heinz. Halt den Mann fest, Erna!'}]},
+ {typ:'rennen',punkte:['doeppersberg','laurentius','oelberg'],start:true,sek:240,art:'auto',musik:'auto',text:'W Gas, S Bremse, A und D lenken, Leertaste Handbremse. Sei am Ölberg, bevor die Kekse alle sind!',funk:D(`
+erna: Er hat jetzt den dritten Keks. Er kaut schnell, Junge!
+lakuee: Red mit ihm! Erzähl ihm was!
+erna: Ich bin bei meiner Hüfte. Er guckt schon auf die Uhr.
+lakuee: Dann nimm die andere Hüfte!`)},
+ {typ:'szene',musik:'dunkel',bilder:[
+  {wer:null,ort:'bude',kamera:'total',effekt:'dunkel',t:'21:47 Uhr. Reifen quietschen. Oben geht ein Fenster aus. Dann noch eins. Dann euer ganzes Haus.'},
+  {wer:'schlaeger',ort:'bude',mit:['lakuee'],kamera:'halb',t:'Sperrtrupp, schönen Abend. Der Zettel klebt an der Tür. Richten Sie der Dame aus, die Kekse waren hervorragend.'},
+  {wer:null,ort:'bude',kamera:'boden',t:'„Anschluss gesperrt. Wir danken für Ihr Verständnis. TALWERK. Energie ist Vertrauen.“'},
+  {wer:'erna',ort:'bude',mit:['lakuee'],kamera:'schulter',t:'Steh da nicht rum wie bestellt und nicht abgeholt. Komm rein. Ich hab die letzte Kerze. Und keine Kekse mehr.'}]},
  {typ:'raum',raum:'bude',text:'Geh ins Haus. Laufen mit W A S D, umsehen mit der Maus, rennen mit Umschalt. An der Tür E drücken'},
  {typ:'rede',wer:'erna',raum:'bude',punkt:'tisch',haltung:'sitzen',text:'Sprich mit Oma Erna: hingehen und E drücken',zeilen:D(`
 erna: Vorsicht, dein Wäscheständer. Wir zwei haben uns im Dunkeln schon kennengelernt.
 lakuee: Erna. Warum sitzt du in meiner Küche?
 erna: Weil es in meiner genauso finster ist und du die besseren Stühle hast. Die haben das ganze Haus abgeklemmt.
-lakuee: Dann hol ich dir eine Decke, und morgen ruf ich da an.
-erna: Morgen ist zu spät. In meiner Truhe liegt noch eine Portion Rouladen. Die letzte, die mein Heinz gemacht hat. Elf Jahre ist das her.
+erna: Und in meiner Truhe liegt noch eine Portion Rouladen. Die letzte, die mein Heinz gemacht hat. Elf Jahre ist das her.
 lakuee: Du hast elf Jahre alte Rouladen?
 erna: Die isst doch keiner. Die liegen da nur. Solange die da liegen, hat er sozusagen noch was auf dem Herd.
 lakuee: Wie lange hält die Truhe?
-erna: Vier Stunden, wenn keiner den Deckel aufmacht. So. Und die Kerze schreib ich ins Heft.
-lakuee: Welches Heft?
-erna: Da steht jeder drin, der mir was schuldet. Du mit dreimal Müll runterbringen und einer Lüge. Jetzt auch mit einer Kerze.`)},
+erna: Vier Stunden, wenn keiner den Deckel aufmacht. So. Und die Kerze schreib ich ins Heft. Da steht jeder drin, der mir was schuldet.`)},
  {typ:'raus',text:'Vier Stunden für die Rouladen. Raus auf die Straße'},
- {typ:'geh',ort:'seb_bude',art:'auto',text:'Ernas Heinz hat seinen Wagen hinterlassen. E einsteigen, W Gas, S Bremse, Leertaste Handbremse. Fahr zu Seb ins Luisenviertel',funk:D(`
-erna: Der Schlüssel steckt seit elf Jahren. Den klaut keiner, der Wagen riecht nach Pfeife.
+ {typ:'geh',ort:'seb_bude',art:'auto',text:'E einsteigen. Fahr zu Seb ins Luisenviertel. Wer bastelt nachts um zehn, wenn nicht er',funk:D(`
+erna: Lass den Schlüssel ruhig stecken. Heinz’ Wagen klaut keiner, der riecht nach Pfeife.
 lakuee: Seb, bist du wach?
 seb: Bruder, es ist nicht mal zehn. Ich hab gerade gefrühstückt.
 lakuee: Die haben uns den Strom abgedreht. Erna sitzt mit im Dunkeln.
@@ -37,10 +42,8 @@ seb: Erna? Okay, jetzt ist es persönlich. Komm rum. Ich brauch noch zwei Minute
 lakuee: Du hast zwei Minuten gesagt. Du bist im Bademantel und lötest.
 seb: Das sind zwei Minuten in Bastelzeit. Zeig mal den Brief. Eintausendneunhundertzwölf Euro vierzig? Für zwei Monate? Betreibst du da ein Freibad?
 lakuee: Einen Kühlschrank und eine Lampe.
-seb: Unten steht, 180 Euro sofort, dann geht das Licht noch heute wieder an. Der Automat in der Sparkasse nimmt bis Mitternacht.
-lakuee: Bis Mitternacht bin ich da zu Fuß, aber ohne 180 Euro.
-seb: Dann fahr hin, guck dir das Elend an, und ich überleg so lange. Halt, nicht drauftreten!
-lakuee: Was ist das? Eine Bauzeichnung? Das ist ja ein Mann mit einem Nudeltopf auf dem Kopf. Und der hängt in der Luft.
+seb: Unten steht, 180 Euro sofort, dann geht das Licht noch heute wieder an. Der Automat in der Sparkasse nimmt bis Mitternacht. Halt, nicht drauftreten!
+lakuee: Eine Bauzeichnung? Das ist ja ein Mann mit einem Nudeltopf auf dem Kopf. Und der hängt in der Luft.
 seb: Das wird mal ein Fluganzug. Irgendwann.
 lakuee: Der hat ja gar keine Bremse.
 seb: Das ist kein Fehler, das ist Beta. Und jetzt fahr, die Rouladen tauen.`)},
@@ -73,7 +76,7 @@ passant: Vierzig Mann Dartliga. Wenn die in zwanzig Minuten nichts auf dem Telle
   {wer:'seb',ort:'bude',kamera:'nah',effekt:'zeitlupe',t:'Von der anderen Seite aus sind wir Marder.'}]},
  {typ:'schalter',ort:'oelberg',was:'Kabeltrommeln',n:4,r:60,text:'Roll die Kabeltrommeln am Ölberg aus. E gedrückt halten'},
  {typ:'spiel',spiel:'kabel',titel:'Sebs Kabelkunst, Version null Komma neun',schwer:1},
- {typ:'kampf',ort:'oelberg',gegner:[{art:'drohne',n:2,name:'TALWERK-Spürdrohne'}],musik:'kampf',text:'Da summt was, und es ist nicht das Licht! Hol die Drohnen runter: Maustaste schießt, F schlägt'},
+ {typ:'kampf',ort:'oelberg',gegner:[{art:'schlaeger',n:3,name:'Sperrtrupp'}],musik:'kampf',text:'Der Sperrtrupp ist zurück und will eure Trommeln einrollen. F schlägt, Maustaste schießt, Leertaste weicht aus'},
 
  {id:'heim',typ:'raum',raum:'bude',text:'Nach Hause zu Erna'},
  {typ:'szene',wenn:{strom_ehrlich:true},musik:'chill',bilder:[
@@ -236,7 +239,7 @@ lakruemeli: Sie hat gewartet. Zwei Stunden. Weil sie wusste, der kommt schon noc
  {typ:'rennen',punkte:['vohwinkel','sonnborn','zoo'],sek:150,art:'auto',gegner:'passant',musik:'auto',text:'An der Ampel grinst einer aus einem tiefergelegten Wagen. Zeig ihm bis zum Zoo, was 1989 noch wert ist'},
  {typ:'flucht',sterne:1,musik:'kampf',text:'Gewonnen! Leider hat auch eine Streife zugeschaut. Verschwinde, bevor der Lack kalt ist'},
 
- {id:'tuev',typ:'geh',ort:'abschlepp',art:'auto',mit:['lakruemeli'],sek:1400,musik:'auto',text:'Freitag, halb vier. Quer durchs Tal zu Ayhmeds Hof nach Langerfeld',funk:D(`
+ {id:'tuev',typ:'rennen',punkte:['oberbarmen','langerfeld','abschlepp'],start:true,art:'auto',mit:['lakruemeli'],sek:190,musik:'auto',text:'Freitag, 15:56 Uhr. Vier Minuten bis zum TÜV. Bring den Golf auf Ayhmeds Hof',funk:D(`
 ayhmed: Wo seid ihr? Der Prüfer steht hier und klopft gegen Sachen!
 lakruemeli: Es klappert hinten links.
 lakuee: Hat es vorher schon geklappert?
@@ -298,7 +301,7 @@ passant: Da ist nichts drin?
 ziege: Nur Eier, Herr Wuttke. Und ein bisschen Frieden.
 passant: Meine Frau hat Marmorkuchen gemacht. Seit sie weg ist, kauf ich den in Scheiben. Schmeckt wie Karton.
 lakuee: Nehmen Sie noch eins.
-passant: Also gut. Ich hab sie. Ihre drei. Da schwebte nachts so ein Ding vor der Laube, mit rotem Auge, und fotografierte durchs Fenster. Ich dachte, die holen Ihnen alles weg.
+passant: Also gut. Ich hab sie. Ihre drei. Da stand nachts ein schwarzer Kastenwagen vor der Laube, und einer fotografierte durchs Fenster. Ich dachte, die holen Ihnen alles weg.
 ziege: Du hast sie versteckt.
 passant: Ich hab sie gerettet. Und gegossen. Und, na ja, ein bisschen mit ihnen geredet. Der eine hört wirklich gut zu.`)},
 
@@ -306,27 +309,34 @@ passant: Ich hab sie gerettet. Und gegossen. Und, na ja, ein bisschen mit ihnen 
  {typ:'szene',musik:'szene',bilder:[
   {wer:null,ort:'garten',kamera:'total',effekt:'blitz',t:'Hinter den Bettlaken: Helga und Renate, mit Wollschal um den Topf. Daneben ein Hocker und ein Gedichtband. Dann geht das Hoflicht an.'},
   {wer:'passant',ort:'garten',mit:['lakuee','ziege'],kamera:'halb',haltung:'getroffen',effekt:'wackeln',t:'Einbrecher! Ich hab einen Gartenschlauch, und ich hab gedient! Sie? Sie waren das mit der Rasenkante!'},
-  {wer:'passant',ort:'garten',kamera:'nah',haltung:'traurig',t:'Da war nachts so ein fliegendes Ding an Ihrer Laube und hat fotografiert. Ich hab die Pflanzen versteckt, damit man sie Ihnen nicht wegnimmt. Und Sie treten mir das Tor ein.'},
+  {wer:'passant',ort:'garten',kamera:'nah',haltung:'traurig',t:'Da stand nachts ein schwarzer Kastenwagen an Ihrer Laube, und einer hat fotografiert. Ich hab die Pflanzen versteckt, damit man sie Ihnen nicht wegnimmt. Und Sie treten mir das Tor ein.'},
   {wer:'ziege',ort:'garten',mit:['lakuee'],kamera:'nah',t:'Bruder. Wir haben gerade den einzigen Menschen beklaut, der uns nicht beklaut hat.'}]},
  {typ:'schalter',ort:'garten',was:'Zaunlatten',n:4,r:45,text:'Repariere wenigstens Wuttkes Zaun. Er guckt zu. Mit Wasserwaage'},
 
  {id:'doktor',typ:'szene',musik:'spannung',welt:{zeit:'abend',wetter:'klar'},bilder:[
   {wer:'ziege',ort:'garten',mit:['lakuee','passant'],kamera:'halb',t:'Helga. Renate. Wo ist der Doktor?'},
   {wer:'passant',ort:'garten',kamera:'nah',t:'Der steht doch hier. Stand. Der stand doch gerade noch hier!'},
-  {wer:null,ort:'garten',kamera:'boden',effekt:'wackeln',t:'Ein Summen. Über der Hecke steigt eine Drohne auf. In den Greifern: ein Blumentopf. Darin neigt sich jemand aufmerksam zur Seite.'},
+  {wer:null,ort:'garten',kamera:'boden',effekt:'wackeln',t:'Ein Motor heult auf. Ein Kastenwagen, „TALWERK Forderungen“. Hinten im Fenster steht ein Blumentopf. Darin neigt sich jemand aufmerksam zur Seite.'},
   {wer:'ziege',ort:'garten',kamera:'nah',haltung:'getroffen',t:'DOKTOR!'}]},
- {typ:'geh',ort:'lichtscheid',art:'auto',sek:730,musik:'auto',text:'Ins Auto und hinterher! Bleib unter der Drohne mit dem Doktor, sie will nach Lichtscheid',funk:D(`
-ziege: Fahr weich, Bruder. Er guckt bestimmt runter und macht sich Sorgen um uns.
-lakuee: Ziege, das Ding fliegt geradeaus, und ich hab hier Serpentinen!
-seb: Hier Seb. Warum fährst du laut meinem Radar einem Blumentopf hinterher?
-lakuee: Frag nicht, hilf mir!
-seb: Die Kennung gehört TALWERK. Moment. Die nehmen den mit als Beweismittel. „Verdacht auf unzulässigen Verbraucher.“
+ {typ:'rennen',punkte:['cronenberg','hasten'],start:true,sek:270,art:'auto',gegner:'schlaeger',mit:['ziege'],musik:'auto',text:'Hinterher! Lass den Pfändungswagen nicht entkommen, der Doktor ist da drin',funk:D(`
+ziege: Fahr weich, Bruder. Er guckt hinten raus und macht sich Sorgen um uns.
+lakuee: Ziege, der Kerl fährt achtzig!
+seb: Hier Seb. TALWERK pfändet jetzt auch Topfpflanzen? „Verdacht auf unzulässigen Verbraucher“, steht im System.
 ziege: Er ist kein Verbraucher. Er ist ein Zuhörer.`)},
- {typ:'kampf',ort:'lichtscheid',gegner:[{art:'drohne',n:3,name:'TALWERK-Pfändungsdrohne'}],musik:'kampf',text:'Eingeholt! Hol die Drohnen vom Himmel, aber den Topf nicht. Maustaste schießt'},
+ {typ:'szene',musik:'spannung',bilder:[
+  {wer:null,ort:'hasten',kamera:'schulter',t:'Der Fahrer hält an der Bude. Eine Bockwurst, zwei Senf. Der Motor läuft. Die Tür steht offen.'},
+  {wer:'lakuee',ort:'hasten',mit:['ziege'],kamera:'nah',t:'Ziege. Wir klauen jetzt ein Auto.'},
+  {wer:'ziege',ort:'hasten',kamera:'nah',t:'Nein, Bruder. Wir holen einen Freund ab. Das Auto ist nur drumherum.'}]},
+ {typ:'klau',ort:'hasten',farbe:0x23262c,bau:2,wache:[{art:'schlaeger',n:2,name:'Bockwurst-Bernd'}],musik:'spannung',text:'Schnapp dir den Pfändungswagen, bevor die Wurst alle ist',ruf:'„Ey! Das ist ein DIENSTfahrzeug!“'},
+ {typ:'jagd',ort:'cronenberg',beute:true,n:2,m:2300,mit:['ziege'],musik:'spannung',text:'Zurück Richtung Cronenberg. Fahr, was das Ding hergibt',ruf:'Zwei schwarze Kombis hinter dir!',weg:'Abgehängt. Der Doktor nickt.',funk:D(`
+ziege: Der Doktor sitzt jetzt auf meinem Schoß. Er sagt, du sollst links.
+lakuee: Er sagt WAS?
+ziege: Links, Bruder. Er hat sich auf der Hinfahrt den Weg gemerkt.`)},
  {typ:'szene',musik:'szene',bilder:[
-  {wer:null,ort:'lichtscheid',kamera:'boden',effekt:'zeitlupe',t:'Der Topf fällt. Dreißig Meter. Zwanzig. Zehn. Man könnte schwören, die Pflanze hat dabei die Ruhe weg.'},
-  {wer:'lakuee',ort:'lichtscheid',kamera:'nah',haltung:'tragen',effekt:'wackeln',t:'Hab ihn! Ich hab den Doktor! Ein Blatt ab, aber er lebt!'},
-  {wer:'lakuee',ort:'lichtscheid',kamera:'halb',t:'An der Drohne hängt eine Liste. „Zielgebiet Cronenberg: Haushalte mit Rückstand.“ Seite eins von zweihundertzwölf.'}]},
+  {wer:null,ort:'cronenberg',kamera:'nah',t:'Im Handschuhfach liegt eine Liste. „Zielgebiet Cronenberg: Haushalte mit Rückstand.“ Seite eins von zweihundertzwölf.'},
+  {wer:'ziege',ort:'cronenberg',mit:['lakuee'],kamera:'halb',t:'Mitnehmen. Und die Karre? Behalten ist schlechtes Karma. Stehen lassen auch.'},
+  {wer:'lakuee',ort:'cronenberg',kamera:'nah',t:'Ayhmed sagt, es gibt Werkstätten, die stellen nur eine Frage: „Bar?“'}]},
+ {typ:'abgeben',geld:600,mit:['ziege'],musik:'stadt',text:'Bring den Pfändungswagen in die Werkstatt. Langsam reinrollen, E drücken'},
  {typ:'raum',raum:'garten',text:'Bring Doktor Klöbner heim in die Laube'},
  {typ:'spiel',spiel:'giessen',titel:'Erste Hilfe für den Doktor',schwer:1},
  {typ:'rede',wenn:{nachbar_freund:true},wer:'passant',raum:'garten',punkt:'a',text:'Herr Wuttke wartet mit dem Hut in der Hand',zeilen:D(`
@@ -342,7 +352,7 @@ seb: Ich hab bei dir mal nach dem Zähler geguckt. Alles aus, Lampe aus, Radio a
 ziege: Und?
 seb: Er dreht sich trotzdem.
 ziege: Vielleicht träumt er.
-lakuee: Erst zwei gleiche Rechnungen bei Erna und mir. Dann Drohnen mit Listen. Jetzt träumende Zähler.
+lakuee: Erst zwei gleiche Rechnungen bei Erna und mir. Dann Kastenwagen mit Listen. Jetzt träumende Zähler.
 seb: Zwei Minuten. Ich muss kurz über was nachdenken.
 ziege: Er hat aufgehört zu rauchen. Mitten im Zug. Das hab ich bei ihm noch nie gesehen.`)},
  {typ:'ende',t:'Helga, Renate und Doktor Klöbner sind wieder komplett. Der Doktor neigt sich seitdem ein bisschen mehr. Er hat ja auch viel gesehen.'}
@@ -384,8 +394,8 @@ lakuee: Wo brauch ich es denn?
 mike: Du lässt die Schultern hängen, seit bei euch der Strom weg war. Komm. Handschuhe.`)},
  {typ:'spiel',spiel:'boxen',titel:'Hausregel: eine Runde mit Mike',schwer:1},
  {typ:'raus',text:'Mit Muskelkater und Richtantenne nach draußen'},
- {typ:'geh',ort:'funkturm',art:'auto',sek:920,musik:'auto',text:'Das Gegenstück der Antenne guckt hinten aus dem Kofferraum. Fahr es zum Funkturm, das Finale beginnt gleich',funk:D(`
-kraehe: Ritter! Noch eine Viertelstunde! Der Lord hat dreimal gelüftet!
+ {typ:'rennen',punkte:['mirke','funkturm'],start:true,art:'auto',sek:200,musik:'auto',text:'Das Gegenstück der Antenne guckt aus dem Kofferraum. Hoch zum Funkturm, das Finale beginnt gleich!',funk:D(`
+kraehe: Ritter! Noch vier Minuten! Der Lord hat dreimal gelüftet!
 mike: Hier Mike! Ich halt die Antenne auf dem Dach! Soll ich sie irgendwohin drehen?
 seb: Einfach festhalten, Mike.
 mike: Ich halt sie sehr fest!
@@ -436,13 +446,13 @@ kraehe: Hm. Die dritte Stufe räum ich morgen weg. Damit keiner fällt.`)},
   {wer:'seb',raum:'seb_bude',punkt:'wirt',kamera:'nah',t:'Der Fluganzug. Ich hab immer irgendwann gesagt. Irgendwann ist heute.'}]},
  {typ:'rede',wer:'seb',ort:'seb_bude',haltung:'rauchen',text:'Seb braucht Luft. Sprich mit ihm vor der Tür',zeilen:D(`
 lakuee: Warum jetzt? Warum um drei Uhr nachts?
-seb: Weil die mit ihren Drohnen über uns hängen, als wär das Tal ein Aquarium. Den Doktor haben sie einfach hochgehoben. Und du bist unten hinterhergefahren, um jede Kurve einzeln.
+seb: Weil die mit ihren Kastenwagen durchs Tal fahren, als wär es ein Selbstbedienungsladen. Den Doktor haben sie einfach eingeladen. Und du bist hinterher, um jede Kurve einzeln.
 seb: Und wegen Mira. Die fährt jeden Tag zwölf Meter über der Wupper. Ich hab mal ausgerechnet, wie lange ich zu ihr hoch bräuchte, wenn da was ist. Seitdem schlaf ich schlecht.
 lakuee: Und warum ich?
 seb: Weil du sowieso immer hinrennst, wenn irgendwo was ist. Dann kannst du auch mal pünktlich sein.
 seb: Vier Teile: Düsen, Haut, Herz, Mut. Die Düsen bestellen wir. Hundertzwanzig Euro, Restposten, Versand aus einem Land, das auf keiner Karte ist.
-lakuee: Und wie lange dauert das Ganze? Zwei Minuten?
-seb: Nein. Weiß ich nicht.
+lakuee: Zwei Minuten?
+seb: Nein.
 lakuee: Okay. Jetzt hab ich Angst.`)},
  {typ:'spiel',wenn:{geld:{max:119}},spiel:'einkaufen',titel:'Bestellung um 3:31 Uhr. Dein Konto ist leer, Seb verkauft Monitor drei',schwer:1},
  {typ:'spiel',wenn:{geld:{min:120}},geld:-120,spiel:'einkaufen',titel:'Bestellung um 3:31 Uhr: vier Düsen. Den Rest wieder aus dem Korb nehmen',schwer:1},
@@ -470,11 +480,11 @@ lakuee: Wofür braucht ein Anzug eine Hupe?
 ayhmed: Da oben gilt rechts vor links, Bruder! Denkt denn hier keiner an die Sicherheit?`)},
  {typ:'sammeln',ort:'vohwinkel_markt',was:'Anzugteile vom Trödel',n:5,r:70,musik:'stadt',text:'Motorradkombi, Nudeltopf, Skibrille, Hosenträger, Klettband: Such alles auf der Kaiserstraße zusammen'},
  {typ:'wahl',wer:'seb',frage:'Fehlt das Herz, ein Steuerchip. So einer steckt in jedem grauen Kasten von TALWERK. Und in Krähes allererstem Rechner. Woher nehmen wir ihn?',optionen:[
-  {t:'Aus den grauen Kästen. Die sitzen auf unserem Himmel, wir holen ein Stück zurück.',zu:'kasten',setze:{anzug_herz:'talwerk'}},
+  {t:'Aus den grauen Kästen. Die sitzen auf unserem Internet, wir holen ein Stück zurück.',zu:'kasten',setze:{anzug_herz:'talwerk'}},
   {t:'Ich frag Krähe. Da soll nichts drinstecken, was uns keiner gegeben hat.',zu:'erster',setze:{anzug_herz:'kraehe'}}]},
 
  {id:'kasten',typ:'schalter',ort:'barmen',was:'graue Kästen',n:3,r:130,musik:'spannung',text:'Räum in Barmen die grauen Kästen aus. Das Viertel hat danach wieder Internet, und TALWERK weiß, wo du stehst'},
- {typ:'kampf',ort:'barmen',gegner:[{art:'drohne',n:3,name:'TALWERK-Rückholdrohne'}],zu:'bau',musik:'kampf',text:'Sie wollen ihren Chip zurück. Und du hast noch keinen Anzug, nur eine Tüte mit Klettband. Schieß vom Boden aus'},
+ {typ:'jagd',ort:'polizei',n:3,m:2400,zu:'bau',musik:'spannung',text:'Sie wollen ihren Chip zurück. Fahr Richtung Polizeiwache, da biegen die garantiert ab',ruf:'Drei Wagen, kein Licht, kein Blinker!',weg:'Vor der Wache biegen alle drei ganz höflich ab.'},
 
  {id:'erster',typ:'rede',wer:'kraehe',ort:'kraehe_keller',text:'Bitte Krähe um das Herz seines ersten Rechners',zeilen:D(`
 kraehe: Den Ersten? Weißt du, was du da verlangst? Auf dem hat der Lord schreiben gelernt. Da steht noch „Kräe“ auf dem Startbild.
@@ -503,12 +513,10 @@ seb: Werte sind super. Nur die Temperatur, hm. Warum wird der denn kälter?`)},
 seb: Dreiundvierzig.
 lakuee: Dreiundvierzig was?
 seb: Sachen, die ich angefangen hab. Weißt du, wie viele davon fertig sind? Der Toaster. Und der brennt.
-mike: Ich mag den Toaster.
 seb: Ich hör immer kurz vorher auf. Solange was in Arbeit ist, kann es ja nicht durchfallen. Und jetzt bist du durchgefallen. In echt. In meiner Nummer dreiundvierzig.
 lakuee: Seb. Ich war da oben. Da waren die Mahnungen so klein wie Konfetti. Sowas hat noch nie einer für mich gebaut.
 seb: Du hättest dir den Hals brechen können.
 lakuee: Ich hatte einen Nudeltopf auf. Den hast du auch eingezeichnet. Als Kind, mit Wachsmalstift. Du hast damals schon an meinen Kopf gedacht.
-mike: Ich zähl übrigens immer noch. Ich bin erst bei fünf. Bei acht muss einer von euch aufstehen.
 seb: Gib her das Ding. Wo hat die Frau da draufgedrückt?`)},
  {typ:'spiel',spiel:'hacken',titel:'Ernas Kaltluft abschalten, am Ufer, mit nassen Fingern',schwer:3},
  {typ:'rennen',punkte:['wupperufer','stadthalle','sparkasse','oelberg'],sek:120,art:'flug',musik:'flug',welt:{zeit:'abend'},text:'Q und hoch, über Stadthalle und Sparkasse heim. Mit H legst du den Anzug ab, am Auto oder bei Seb ziehst du ihn mit Q wieder an'},
@@ -597,7 +605,7 @@ seb: Das ist die Frage, bei der mir gerade schlecht wird.`)},
   {wer:'stahl',ort:'doeppersberg',kamera:'halb',haltung:'reden',t:'Mein Name ist Doktor Viktoria Stahl, TALWERK Energie. Ihr altes Netz ist zusammengebrochen. Wir sind sofort gekommen. Mit Verträgen.'},
   {wer:'stahl',ort:'doeppersberg',kamera:'nah',t:'Wer heute Nacht unterschreibt, hat morgen Licht. Wer nicht, hat Kerzen. Energie ist Vertrauen.'},
   {wer:'lakuee',ort:'doeppersberg',mit:['seb'],kamera:'nah',t:'Sofort gekommen? Die Bühne hat einen Teppich. Wer rollt denn in zwanzig Minuten einen Teppich aus?'}]},
- {typ:'kampf',ort:'doeppersberg',gegner:[{art:'drohne',n:4,name:'TALWERK-Vertragsdrohne'}],mit:['mike'],musik:'kampf',text:'Die Drohnen drängen einen alten Mann an die Wand, bis er unterschreibt. Nicht heute'},
+ {typ:'kampf',ort:'doeppersberg',gegner:[{art:'schlaeger',n:5,name:'Vertragsdrücker'}],mit:['mike'],musik:'kampf',text:'Fünf Vertragsdrücker haben einen alten Mann an der Wand und halten ihm den Stift hin. Nicht heute'},
  {typ:'sammeln',ort:'doeppersberg',was:'Knebelverträge',n:6,r:80,text:'Sammle die Verträge ein, die überall herumfliegen. Seb will das Kleingedruckte sehen'},
  {typ:'raum',raum:'bude',text:'Nach Hause. Erna hat auf dem Gaskocher Suppe'},
  {typ:'chillen',wer:['erna','seb','mira'],raum:'bude',sek:45,musik:'chill',text:'Suppe bei Kerzenschein',zeilen:D(`
@@ -726,7 +734,9 @@ passant: Halten Sie mal zwei von den Zählern an dieselbe Lampe. Einen vom Band.
 
  {id:'jacke',typ:'spiel',spiel:'chillen',titel:'Cool bleiben: Kontrolle am Werkstor',schwer:2},
  {typ:'raus',text:'Der Zähler tickt unter der Jacke. Geh ganz normal zur Tür. Normaler'},
- {typ:'flucht',sterne:3,zu:'heim',musik:'kampf',text:'Er piept! Der Zähler piept! Häng den Werkschutz ab'},
+ {typ:'jagd',ort:'feuerwache',n:2,m:2300,zu:'heim',musik:'spannung',text:'Er piept! Der Zähler piept! Ab ins Auto und den Werkschutz abhängen',ruf:'Werkschutz! Mit Warnblinker!',weg:'Der Zähler hört auf zu piepen. Du auch.',funk:D(`
+seb: Was piept da?
+lakuee: Mein neuer Mitbewohner. Er zählt mit.`)},
 
  {id:'fotos',typ:'spiel',spiel:'hacken',titel:'Lieferliste vom Personalrechner abfotografieren',schwer:2},
  {typ:'szene',geld:200,musik:'still',bilder:[
@@ -805,7 +815,11 @@ lakuee: Kralle hat gesagt, nach Oberbarmen bringen. Er hat nicht gesagt, wohin d
 
  {id:'sturm',typ:'spiel',spiel:'schloss',titel:'Das Hoftor. Ayhmed redet beruhigend auf den Wachhund ein',schwer:2,musik:'spannung'},
  {typ:'kampf',ort:'schrottplatz',gegner:[{art:'schlaeger',n:6,name:'Kralles Leute'}],mit:['ayhmed','mike'],musik:'kampf',text:'Der Wachhund mag Ayhmed. Kralles Leute nicht. Räumt den Hof'},
- {typ:'flucht',sterne:3,musik:'kampf',text:'Eiswagen, Lieferwagen, Klavier, alles rollt! Häng Kralles Verfolger ab, während die anderen verschwinden'},
+ {typ:'klau',ort:'schrottplatz',farbe:0xf4b6c8,bau:1,mit:['ayhmed'],musik:'spannung',text:'Alles rollt vom Hof! Übernimm Frau Contis Eiswagen'},
+ {typ:'jagd',ort:'altermarkt',beute:true,lass:true,n:3,m:2600,mit:['ayhmed'],musik:'spannung',text:'Bring den Eiswagen durch. Die Bimmel lässt sich nicht abstellen',ruf:'Kralles Leute! Und die Bimmel spielt „O sole mio“!',weg:'Frau Conti steht am Straßenrand und winkt mit beiden Armen.',funk:D(`
+ayhmed: Fahr nicht so schnell, da vorne winken Kinder!
+lakuee: Ayhmed, wir werden VERFOLGT!
+ayhmed: Ja, aber die haben Kleingeld in der Hand, Bruder! Kleingeld!`)},
 
  {id:'ilse',typ:'raum',raum:'buero_abschlepp',text:'Zurück auf Ayhmeds Hof'},
  {typ:'spiel',spiel:'schrauben',titel:'Ilses Getriebe, das elftausend Euro wert ist',schwer:2},

@@ -36,7 +36,7 @@ export default [
  {wer:'mike',t:'Guten Morgen. Wir kommen wegen dem Rollator.',ort:'schrottplatz',haltung:'reden',kamera:'nah'},
  {wer:'schlaeger',t:'Chef? Hier steht ein Schrank und will einen Rollator.',ort:'schrottplatz',kamera:'halb'}]},
 {typ:'schalter',ort:'schrottplatz',was:'Baggerschlüssel abziehen',n:3,r:55,sek:80,musik:'spannung',text:'Während die noch über den Rollator beraten: Zieh die Schlüssel aus den Baggern.'},
-{id:'halten',typ:'halte',ort:'schrottplatz',sek:75,r:40,wellen:[{art:'schlaeger',n:3},{art:'schlaeger',n:4},{art:'drohne',n:2}],text:'Ayhmed hängt Autos an wie andere Leute Wäsche auf. Halt ihm den Rücken frei.'},
+{id:'halten',typ:'halte',ort:'schrottplatz',sek:75,r:40,wellen:[{art:'schlaeger',n:3},{art:'schlaeger',n:4},{art:'schlaeger',n:3,name:'Kralles Beste'}],text:'Ayhmed hängt Autos an wie andere Leute Wäsche auf. Halt ihm den Rücken frei.'},
 {typ:'szene',musik:'szene',bilder:[
  {wer:null,t:'5:58 Uhr. Die Presse läuft zu früh an. Das Förderband ruckt. Vorne drauf: der Golf.',ort:'schrottplatz',kamera:'total',effekt:'wackeln'},
  {wer:'lakruemeli',t:'RUNTER VON MEINEM AUTO!',ort:'schrottplatz',haltung:'boxen',kamera:'nah'},
@@ -82,7 +82,7 @@ export default [
  {wer:'ziege',t:'Der Nebel kommt heute um sieben. Ich hab die Tomaten gefragt.',raum:'garten',mit:['lakuee','seb','kraehe','torben'],haltung:'rauchen',kamera:'nah'},
  {wer:'seb',t:'Ich hab die Wetter-App gefragt. Die sagt sternenklar, null Prozent Niederschlag.',raum:'garten',haltung:'reden',kamera:'halb'},
  {wer:null,t:'19:00 Uhr. Man sieht von der Laube aus den Gartenzaun nicht mehr. Seb deinstalliert die Wetter-App.',raum:'garten',kamera:'total'},
- {wer:'ziege',t:'Drohnen sind im Nebel blind. Aber sie hören. Also gehen wir heute so, wie Pilze wachsen.',raum:'garten',kamera:'nah'}]},
+ {wer:'ziege',t:'Im Nebel sieht der Wachschutz nichts. Aber er hört. Also gehen wir heute so, wie Pilze wachsen.',raum:'garten',kamera:'nah'}]},
 {typ:'raus',text:'Raus in die Suppe'},
 {typ:'geh',ort:'talsperre',art:'auto',mit:['ziege','seb'],text:'Fahr mit den Jungs zur Ronsdorfer Talsperre',funk:[
  {wer:'kraehe',t:'Hier spricht der Lord aus dem zweiten Fahrzeug. Torben hat Schnittchen gemacht. Mit Gürkchen. Ich traue niemandem, der morgens schon Gürkchen fächert.'},
@@ -98,8 +98,8 @@ export default [
 {typ:'szene',musik:'spannung',bilder:[
  {wer:null,t:'Die Leine wird leicht. Du ziehst. Am anderen Ende ist nichts mehr.',ort:'talsperre',kamera:'boden',effekt:'dunkel'},
  {wer:'lakuee',t:'Seb? Krähe?',ort:'talsperre',kamera:'total'},
- {wer:null,t:'Aus dem Nebel kommt ein Summen. Es hat nicht gesucht. Es kommt genau hierher.',ort:'talsperre',kamera:'schwenk'}]},
-{typ:'kampf',ort:'talsperre',gegner:[{art:'drohne',n:3,name:'Lauscher'}],mit:['ziege'],text:'Sie wussten, wo ihr steht. Hol sie runter, bevor sie es weitersagen.',musik:'kampf'},
+ {wer:null,t:'Aus dem Nebel kommen Schritte. Vier Mann, ohne Lampen. Sie suchen nicht. Sie kommen genau hierher.',ort:'talsperre',kamera:'schwenk'}]},
+{typ:'kampf',ort:'talsperre',gegner:[{art:'schlaeger',n:4,name:'Lauscher'}],mit:['ziege'],text:'Sie wussten, wo ihr steht. Leg sie schlafen, bevor sie es weitersagen.',musik:'kampf'},
 {typ:'rede',wer:'ziege',ort:'talsperre',haltung:'sitzen',musik:'traurig',text:'Setz dich kurz zu Ziege',zeilen:[
  {wer:'lakuee',t:'Du bist der Einzige, der jetzt ruhig bleibt.'},
  {wer:'ziege',t:'Bin ich nicht. Mir geht der Arsch auf Grundeis. Ich bin nur leise dabei.'},
@@ -119,13 +119,16 @@ export default [
 {id:'mit1',typ:'szene',bilder:[
  {wer:'passant',t:'Einunddreißig Jahre hab ich aufgepasst, dass oben keiner reinfällt. Und unten im Tal sitzen sie im Dunkeln. Gut. Ich hol nur meinen Hut.',ort:'ronsdorf',mit:['lakuee','ziege'],kamera:'nah'},
  {wer:'ziege',t:'Das ist ein sehr guter Hut.',ort:'ronsdorf',kamera:'nah'}]},
-{typ:'halte',ort:'ronsdorf',sek:55,r:30,wellen:[{art:'schlaeger',n:3},{art:'drohne',n:2}],text:'Herr Wieden schließt noch ab. Einunddreißig Jahre Gewohnheit. Beschütz ihn so lange.',musik:'kampf',zu:'weg'},
+{typ:'halte',ort:'ronsdorf',sek:55,r:30,wellen:[{art:'schlaeger',n:3},{art:'schlaeger',n:4}],text:'Herr Wieden schließt noch ab. Einunddreißig Jahre Gewohnheit. Beschütz ihn so lange.',musik:'kampf',zu:'weg'},
 {id:'ab1',typ:'szene',bilder:[
  {wer:'ziege',t:'Er liest vor, wir schreiben. Wie Diktat. Nur dass es diesmal für was gut ist.',ort:'ronsdorf',mit:['lakuee','passant'],haltung:'sitzen',kamera:'halb'},
  {wer:'passant',t:'14. Februar, 18 Uhr, Oberbarmen aus, auf Anweisung. 14. Februar, 23 Uhr, Oberbarmen an, nach Zahlungseingang. Muss ich weiterlesen?',ort:'ronsdorf',haltung:'traurig',kamera:'nah'}]},
 {typ:'spiel',spiel:'kabel',titel:'Die Schaltwege aus Wiedens Buch nachzeichnen',schwer:2},
 {typ:'schalter',ort:'ronsdorf',was:'Spuren verwischen',n:4,r:45,sek:75,text:'Keiner darf merken, dass ihr hier wart. Tu es für Herrn Wiedens vier Monate.'},
-{id:'weg',typ:'flucht',sterne:3,text:'Die Streife ist da. Im Nebel sehen alle gleich aus, das ist eure Chance.',musik:'spannung'},
+{id:'weg',typ:'jagd',ort:'lichtscheid',n:3,m:2600,mit:['ziege'],text:'Der Wachschutz ist da. Raus aus dem Nebel, Richtung Lichtscheid!',musik:'spannung',ruf:'Scheinwerfer im Nebel. Sechs Stück.',weg:'Weg. Ziege hat die ganze Zeit langsam geatmet.',funk:[
+ {wer:'ziege',t:'Fahr nach Gefühl, Bruder. Der Nebel macht nur Augen kaputt, keine Straßen.'},
+ {wer:'lakuee',t:'Ziege, wo ist die KURVE?'},
+ {wer:'ziege',t:'Da, wo die Tanne aufhört. Jetzt.'}]},
 {typ:'szene',musik:'dunkel',bilder:[
  {wer:'kraehe',t:'Da seid ihr! Eine STUNDE hing ich an einer Leine, an der niemand war! Ich habe mit einem Reh Frieden geschlossen!',ort:'lichtscheid',mit:['seb','torben','lakuee','ziege'],kamera:'halb'},
  {wer:'torben',t:'Die ist einfach gerissen, die Leine. Billige Leine, was? Hauptsache, alle gesund!',ort:'lichtscheid',haltung:'reden',kamera:'nah'},
@@ -177,7 +180,15 @@ export default [
  {wer:'lakuee',t:'Eine Frage. Wer schreibt bei Ihnen die Kommentare?',ort:'hasten',kamera:'nah'},
  {wer:'stahl',t:'Ich verstehe nicht.',raum:'talwerk',kamera:'nah'},
  {wer:'lakuee',t:'Eben.',ort:'hasten',kamera:'nah'}]},
-{typ:'rennen',punkte:['hasten','remscheid','stadtpark_rs'],sek:150,art:'auto',text:'Alarm im ganzen Haus. Bring die Daten zum Stadtpark, bevor sie die Straßen dichtmachen!',musik:'auto'},
+{typ:'szene',musik:'spannung',bilder:[
+ {wer:null,t:'Alarm im ganzen Haus. Und vor der Tür, auf dem Parkplatz „Dr. V. Stahl“, ein nachtblauer Dienstwagen. Der Schlüssel hängt am Brett beim Pförtner.',ort:'hasten',kamera:'schwenk',effekt:'blitz'},
+ {wer:'kraehe',t:'Laküe. Der Lord ist noch nie mit Sitzheizung geflohen.',ort:'hasten',mit:['lakuee'],kamera:'nah'}]},
+{typ:'klau',ort:'hasten',farbe:0x162a63,bau:4,mit:['kraehe'],wache:[{art:'schlaeger',n:2,name:'Pförtner im Dienst'}],text:'Schnapp dir Stahls Dienstwagen',ruf:'„n’Abe… HALT!“',musik:'spannung'},
+{typ:'jagd',ort:'stadtpark_rs',beute:true,n:3,m:3000,mit:['kraehe'],text:'Bring die Daten zum Stadtpark, bevor sie die Straßen dichtmachen!',musik:'auto',ruf:'Die ganze Fahrbereitschaft hängt dran!',weg:'Abgehängt. Der Lord winkt mit dem Kittel.',funk:[
+ {wer:'kraehe',t:'Mein Sitz ist WARM! Er MASSIERT mich! Laküe, der Feind lebt nicht schlecht!'},
+ {wer:'stahl',t:'Hier spricht die Freisprechanlage. Sie sitzen in meinem Auto.'},
+ {wer:'kraehe',t:'KORREKT! Und der Lord verstellt jetzt Ihren Spiegel!'}]},
+{typ:'abgeben',geld:1500,mit:['kraehe'],text:'Die Karre muss weg, sonst steht hier gleich die halbe Firma. Ab damit in die Werkstatt',musik:'stadt'},
 {typ:'rede',wer:'passant',ort:'stadtpark_rs',text:'Unter der Laterne wartet Jule von der Lokalzeitung',zeilen:[
  {wer:'passant',t:'Brinkmann, Lokalredaktion. Ich schreib sonst über Kaninchenzuchtvereine. Zeigen Sie her … Um Gottes willen.'},
  {wer:'lakuee',t:'Kann das morgen drinstehen?'},
@@ -186,7 +197,7 @@ export default [
 {typ:'wahl',wer:'kraehe',frage:'Krähe ist auf einmal gar nicht laut: „Mein Name steht auch drin. Deiner auch. Und Ernas. Was machen wir?“',optionen:[
  {t:'Alles raus. Jetzt. Bevor die es löschen.',zu:'raus1',setze:{presse:true}},
  {t:'Erst die Namen schwärzen. Keiner wird bloßgestellt.',zu:'schwarz1',setze:{presse:false}}]},
-{id:'raus1',typ:'halte',ort:'stadtpark_rs',sek:70,r:35,wellen:[{art:'drohne',n:2},{art:'schlaeger',n:3},{art:'drohne',n:3}],text:'Der Upload läuft über Jules Handy. Mit zwei Balken. Halt den Platz!',musik:'kampf'},
+{id:'raus1',typ:'halte',ort:'stadtpark_rs',sek:70,r:35,wellen:[{art:'schlaeger',n:3},{art:'schlaeger',n:3},{art:'schlaeger',n:4,name:'Rechtsabteilung'}],text:'Der Upload läuft über Jules Handy. Mit zwei Balken. Halt den Platz!',musik:'kampf'},
 {typ:'szene',welt:{zeit:'tag',wetter:'klar'},musik:'szene',bilder:[
  {wer:null,t:'Am Morgen steht es überall. TALWERK. Gefälschte Zähler. Und die ganze Liste.',ort:'luise',kamera:'total'},
  {wer:null,t:'Im Treppenhaus am Ölberg grüßt heute mancher nicht. Einer hat sein Klingelschild abgeschraubt.',ort:'bude',kamera:'halb'},
@@ -213,6 +224,9 @@ export default [
  {wer:'torben',t:'Die Runde geht auf mich! Auf uns! Auf die Familie, was?',raum:'kneipe',mit:['lakuee','seb','mike','ayhmed','ziege'],haltung:'jubeln',kamera:'halb'},
  {wer:null,t:'Alle heben das Glas. Ziege nicht. Ziege legt ein Stück Wäscheleine neben deinen Bierdeckel.',raum:'kneipe',kamera:'nah'},
  {wer:null,t:'Umspannwerk. Schrottplatz. Talsperre. Hasten. Viermal wusste TALWERK vorher Bescheid. Und du sitzt an diesem Tisch und zählst Leute, die du liebst.',raum:'kneipe',kamera:'schwenk'}]},
+{typ:'szene',wenn:{wohnung:true},bilder:[
+ {wer:null,t:'Gestern war einer in deiner neuen Wohnung. Nichts aufgebrochen. Aufgeschlossen. Jede Schublade durchsucht. Und der Farn frisch gegossen.',ort:'oelberg',kamera:'nah',effekt:'dunkel'},
+ {wer:'lakuee',t:'Drei Leute haben einen Schlüssel. Mike. Seb. Torben. Und einer von denen kann nicht mal beim Verraten einen Farn vertrocknen lassen.',raum:'kneipe',kamera:'nah'}]},
 {typ:'rede',wer:'ziege',raum:'kneipe',haltung:'rauchen',text:'Rede leise mit Ziege',zeilen:[
  {wer:'ziege',t:'Im Garten hast du manchmal eine Schnecke. Dann guckst du plötzlich jede Pflanze komisch an. Das ist das Schlimme an der Schnecke. Nicht der Salat.'},
  {wer:'lakuee',t:'Du meinst Torben.'},
@@ -250,14 +264,15 @@ export default [
  {wer:'stahl',t:'Und?',ort:'engelnberg',kamera:'nah'},
  {wer:'torben',t:'Heute Nacht, genau hier. Er kommt allein. Dann … dann ist meine Akte weg, ja? Das hatten Sie gesagt. Danach ist Schluss.',ort:'engelnberg',haltung:'traurig',kamera:'halb'},
  {wer:'stahl',t:'Schluss ist, wenn ich es sage, Torben. Haben Sie das andere Papier unterschrieben? Gut. Dann ist er morgen früh ohnehin kein Problem mehr.',ort:'engelnberg',kamera:'nah'}]},
-{typ:'kampf',ort:'engelnberg',gegner:[{art:'schlaeger',n:3},{art:'drohne',n:2}],mit:['mike','ziege'],text:'Der Köder hat angebissen. Leider mit Begleitung.',musik:'kampf'},
-{typ:'geh',ort:'barmer_anlagen',art:'fuss',sek:260,r:25,text:'Torben haut ab! Hinterher!',funk:[
+{typ:'kampf',ort:'engelnberg',gegner:[{art:'schlaeger',n:5,name:'Stahls Begleitung'}],mit:['mike','ziege'],text:'Der Köder hat angebissen. Leider mit Begleitung.',musik:'kampf'},
+{typ:'rennen',punkte:['opernhaus','altermarkt','barmer_anlagen'],start:true,sek:200,art:'auto',gegner:'torben',text:'Torben haut ab, einmal quer durch Barmen! Bleib dran!',musik:'auto',funk:[
  {wer:'mike',t:'Soll ich ihn holen?'},
- {wer:'lakuee',t:'Nein. Den hol ich selber.'}]},
+ {wer:'lakuee',t:'Nein. Den hol ich selber.'},
+ {wer:'mike',t:'Er blinkt, Laküe. Er haut vor uns ab und BLINKT.'}]},
 {typ:'szene',musik:'traurig',bilder:[
- {wer:null,t:'Er rennt bis in die Barmer Anlagen. Dann setzt er sich auf eine Bank. Nicht weil er nicht mehr kann. Weil er nicht mehr will.',ort:'barmer_anlagen',kamera:'total'},
+ {wer:null,t:'Er lässt den Wagen stehen und rennt in die Barmer Anlagen. Dann setzt er sich auf eine Bank. Nicht weil er nicht mehr kann. Weil er nicht mehr will.',ort:'barmer_anlagen',kamera:'total'},
  {wer:'torben',t:'Mit neunzehn hab ich bei Kralle zweitausend geliehen. Heute sind es einundvierzig. Die Stahl hat gesagt, sie macht das weg. Ein paar Anrufe, mehr nicht.',ort:'barmer_anlagen',haltung:'sitzen',kamera:'nah'},
- {wer:'torben',t:'Und dann stellt mir deine Erna einen Kaffee hin. Sie hat gemerkt, dass ich nie austrinke. Wer austrinkt, gehört dazu. Ich hab immer nur umgerührt und danach telefoniert.',ort:'barmer_anlagen',haltung:'traurig',kamera:'nah'}]},
+ {wer:'torben',t:'Und dann stellt mir deine Erna einen Kaffee hin. Sie hat gemerkt, dass ich nie austrinke. Wer austrinkt, gehört dazu. Ich hab immer nur umgerührt und danach telefoniert. Den Farn hab ich trotzdem gegossen.',ort:'barmer_anlagen',haltung:'traurig',kamera:'nah'}]},
 {typ:'wahl',wer:'torben',frage:'„Mach, was du musst. Ich steh nicht mal auf.“ Hinter dir kommen die anderen den Weg hoch. Du hast eine Minute.',optionen:[
  {t:'Aufhelfen. Keine Freundschaft. Aber eine Chance.',zu:'gnade1',setze:{torben_gnade:true}},
  {t:'Nein. Lakrümelis Blut klebt auch an ihm. Brandt soll ihn holen.',zu:'hart1',setze:{torben_gnade:false}}]},
@@ -471,7 +486,13 @@ export default [
  {wer:'mira',t:'Hinten verteilt eine Suppe. Die sagt, sie steht noch in Ernas Heft. Seit 1997. Heute zahlt sie zurück.'},
  {wer:'lakuee',t:'Die Tür stand halt offen.'}]},
 {typ:'raus',text:'Draußen halten Wagen ohne Kennzeichen'},
-{typ:'halte',ort:'halle',sek:70,r:30,wellen:[{art:'schlaeger',n:4},{art:'drohne',n:3},{art:'schlaeger',n:4}],text:'TALWERK will den Stromerzeuger der Halle „sicherstellen“. Da drin schlafen Kinder. Nicht einen Schritt.',musik:'kampf'},
+{typ:'szene',wenn:{torben_gnade:true},musik:'spannung',bilder:[
+ {wer:'torben',t:'Laküe? Nicht auflegen. Vier Wagen, von hinten, durch die Gasse. In drei Minuten. Diesmal sag ich es EUCH vorher.',ort:'oberbarmen',haltung:'reden',kamera:'nah'},
+ {wer:'mike',t:'Ich hab die Gasse mit Hantelbänken zugestellt. Zwei Wagen kommen nicht mehr rein. Und nicht mehr raus.',ort:'halle',mit:['lakuee'],kamera:'halb'}]},
+{typ:'halte',wenn:{torben_gnade:true},ort:'halle',sek:45,r:30,mit:['mike'],wellen:[{art:'schlaeger',n:3},{art:'schlaeger',n:3}],text:'Torben hat euch gewarnt, es sind nur halb so viele. Da drin schlafen Kinder. Nicht einen Schritt.',musik:'kampf'},
+{typ:'halte',wenn:{torben_gnade:false},ort:'halle',sek:70,r:30,wellen:[{art:'schlaeger',n:4},{art:'schlaeger',n:4},{art:'schlaeger',n:5}],text:'TALWERK will den Stromerzeuger der Halle „sicherstellen“. Da drin schlafen Kinder. Nicht einen Schritt.',musik:'kampf'},
+{typ:'szene',wenn:{wohnung:true},musik:'szene',bilder:[
+ {wer:null,t:'In deiner neuen Wohnung schläft heute eine Familie, die du nicht kennst. Die Tür stand offen. Erna hatte recht: Dafür ist sie da.',ort:'oelberg',kamera:'nah'}]},
 {typ:'geh',ort:'funkturm',art:'flug',text:'Flieg rauf zum Funkturm. Das ganze Tal soll es hören.',musik:'flug',funk:[
  {wer:'seb',t:'Ich krieg dich auf jedes Kofferradio und jedes Autoradio im Tal. Genau eine Minute. Dann orten sie uns.'},
  {wer:'lakuee',t:'Was sagt man denn in einer Minute?'},
@@ -530,7 +551,7 @@ export default [
  {wer:'polizist',t:'Meine Mutter sitzt da hinten. Dritte Reihe, roter Topf.'},
  {wer:'lakuee',t:'Setzen Sie sich dazu.'},
  {wer:'polizist',t:'Ich hab die ganze Nacht gelesen. Jede Seite. … Kollegen? Helme ab. Wir machen das Tor auf. Mit dem Schlüssel, wie anständige Leute.'}],zu:'drin'},
-{id:'wild1',typ:'kampf',ort:'talwerk',gegner:[{art:'schlaeger',n:6,name:'Werkschutz'},{art:'drohne',n:3}],mit:['mike','ayhmed'],text:'Brandt nimmt ihre Leute zur Seite. Der Werkschutz bleibt stehen. Sein Fehler.',musik:'kampf'},
+{id:'wild1',typ:'kampf',ort:'talwerk',gegner:[{art:'schlaeger',n:8,name:'Werkschutz'}],mit:['mike','ayhmed'],text:'Brandt nimmt ihre Leute zur Seite. Der Werkschutz bleibt stehen. Sein Fehler.',musik:'kampf'},
 {typ:'schalter',ort:'talwerk',was:'Torflügel aushebeln',n:3,r:35,text:'Zehntausend schieben. Du ziehst die Riegel.'},
 {typ:'szene',musik:'dunkel',bilder:[
  {wer:null,t:'Das Tor fällt. Es klingt großartig. Dann hört man unter dem Jubel jemanden schreien.',ort:'talwerk',kamera:'total',effekt:'wackeln'},
@@ -543,7 +564,7 @@ export default [
  {wer:'lakuee',t:'Die sitzen seit gestern beieinander in der Küche. Sie haben denen das beigebracht. Danke dafür.',raum:'talwerk',kamera:'nah'},
  {wer:'stahl',t:'Der Strom des ganzen Tals ist nicht weg. Ich habe ihn nur … umgezogen. TALWÄCHTER. Aufwachen.',raum:'talwerk',kamera:'nah',effekt:'wackeln'}]},
 {typ:'raus',text:'Der Boden bebt. Raus!'},
-{typ:'flucht',sterne:4,text:'Alles, was bei TALWERK fliegen kann, ist in der Luft. Zieh sie von den Leuten weg!',musik:'flug'},
+{typ:'jagd',ort:'mirke',n:3,m:2300,text:'Der ganze Fuhrpark rollt auf die Leute zu. Hup, was das Zeug hält, und zieh sie weg!',musik:'spannung',ruf:'Sie haben angebissen. Alle.',weg:'Und plötzlich drehen sie um. Freiwillig. Das ist kein gutes Zeichen.'},
 {typ:'ende',t:'Über Uellendahl steht etwas auf. Es ist höher als die Kirche.'}]},
 
 {id:'q29',nr:29,titel:'Talwächter',haupt:true,geber:'seb',ort:'seb_bude',lohn:2000,schritte:[
@@ -571,7 +592,7 @@ export default [
  {wer:'mike',t:'Das war das Dumme.'},
  {wer:'lakuee',t:'Bleibt da unten. Bitte.'},
  {wer:'ayhmed',t:'Hallo? Hallo? Ich hör dich ganz schlecht, ich steig gerade ins Auto!'}]},
-{typ:'kampf',ort:'uellendahl',gegner:[{art:'drohne',n:7,name:'Leibwache'}],text:'Erst mal durch seinen Schwarm. Allein.',musik:'kampf'},
+{typ:'kampf',ort:'uellendahl',gegner:[{art:'schlaeger',n:7,name:'Leibwache'}],text:'Lande und räum seine Leibwache weg. Allein.',musik:'kampf'},
 {typ:'szene',bilder:[
  {wer:null,t:'Er schlägt nicht mal richtig zu. Er wischt dich weg. Himmel, Dach, Himmel, Asphalt.',ort:'uellendahl',mit:['lakuee'],haltung:'liegen',kamera:'boden',effekt:'zeitlupe'},
  {wer:null,t:'Dann eine Hand. Groß, ruhig. Du kennst sie.',ort:'uellendahl',mit:['mike'],kamera:'schulter'},
@@ -666,6 +687,8 @@ export default [
  {wer:null,t:'„PS: Stell meine Tassen nicht in den Schrank. Und deck immer für einen mehr, als ihr seid. Für den, der noch klingelt.“',raum:'bude',kamera:'nah'},
  {wer:null,t:'Es klingelt.',raum:'bude',kamera:'total'},
  {wer:'mike',t:'Dicker? Wo bleibst du? Unten fangen sie ohne dich an. Also, sie fangen nicht an. Weil du nicht da bist.',raum:'bude',haltung:'reden',kamera:'nah'}]},
+{typ:'szene',wenn:{wohnung:true},musik:'szene',bilder:[
+ {wer:null,t:'Hinter der Keksdose klemmt noch ein Schildchen, in Ernas Schrift, für deine neue Tür: „Klingel klemmt. Einfach reinkommen.“',raum:'bude',mit:['lakuee'],kamera:'nah'}]},
 {typ:'raus',text:'Geh runter. Sie warten.',welt:{zeit:'nacht'}},
 {typ:'chillen',ort:'toelleturm',wer:['seb','lakruemeli','ziege','kraehe','ayhmed','mike'],sek:60,musik:'chill',text:'Oben am Toelleturm. Alle. Das ganze Tal unter euch, und es leuchtet.',zeilen:[
  {wer:'ayhmed',t:'Ich hab ausgerechnet, wie viele Lampen das sind. Es sind viele.'},

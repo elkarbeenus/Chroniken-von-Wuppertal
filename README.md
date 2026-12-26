@@ -14,9 +14,23 @@ Der Spielstand liegt im Browser (localStorage, Schlüssel `chroniken-1`). Neu an
 ## Was drin ist
 
 - Wuppertal von Vohwinkel bis Oberbarmen, dazu Cronenberg, Ronsdorf und Remscheid, ohne Ladebildschirm
-- 31 Hauptaufträge mit Entscheidungen und 18 Nebenaufträge, Filmszenen, Minispiele, Abspann
+- 31 Hauptaufträge mit Entscheidungen und 20 Nebenaufträge, Filmszenen, Minispiele, Abspann
 - Unterwegs mit dem Auto und der Schwebebahn. Den Fluganzug baust du mit Seb im sechsten Auftrag selbst
 - Fünf Weihnachtsmärkte, begehbare Räume, Läden, Wetter, Tag und Nacht, eigene Musik
+
+### Neu in 1.2
+
+- **Lockere Polizei statt Wachflieger:** Streifen reagieren nur auf das, was sie sehen, rennen kurz hinterher und geben schnell auf. Im Pausenmenü abschaltbar
+- **Autos klauen und verkaufen:** Knacken, Nummernschild und Farbe wechseln, an Werkstätten in der ganzen Stadt verkaufen oder behalten
+- **Tankstellen und Werkstätten:** tanken, reparieren, waschen. Tank und Zustand stehen in der Anzeige
+- **Wohnungen mieten:** 18 Wohnungen über die Handy-Seite „Schräglage“ ansehen, besichtigen, mieten und einrichten
+- **Handy mit Apps:** Freunde, Wohnungen, Autobörse, Jobs, Navi
+- **Jobs auf der Straße:** Taxi, Überführung, Abschleppen, Begegnungen, Blitzerfotos
+- **Überarbeitete Story** mit neuen Wendungen und Folgen deiner Entscheidungen
+- **Bequemer:** mehrere Spielstände, Schnellreise, Pfeile auf der Straße, Kartenfilter, Tasten frei belegbar
+- **Flüssiger:** Häuser und Boden laden in kleinen Portionen, Shader entstehen hinter dem Ladebildschirm
+
+Spielstände aus 1.0 und 1.1 laufen weiter. Ein angefangener Auftrag beginnt von vorn.
 
 ### Neu in 1.1
 
@@ -58,7 +72,7 @@ Die Hintergrundgeschichten aller Figuren sind frei erfunden.
 
 ## Testen
 
-`python3 werk/pruef.py werk/test_bahn.js` startet eine Prüfung in einem unsichtbaren Brave, mit `--spiel` im laufenden Spiel. Der eigene Spielstand bleibt unberührt. `werk/test_quests.sh` spielt alle 49 Aufträge zweimal durch.
+`python3 werk/pruef.py werk/test_bahn.js` startet eine Prüfung in einem unsichtbaren Brave, mit `--spiel` im laufenden Spiel. Der eigene Spielstand bleibt unberührt. `werk/test_quests.sh` spielt alle 51 Aufträge zweimal durch.
 
 ## Quellen und Lizenzen
 

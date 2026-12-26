@@ -43,7 +43,7 @@ export default [
 {typ:'wahl',wer:'lakuee',frage:'Du kannst nur in eine Richtung rennen.',optionen:[
 {t:'Der Platte hinterher. Lakrümeli kann labern, bis ich zurück bin.',zu:'a1',setze:{platte:true}},
 {t:'Zurück zu Lakrümeli. Beweise kann man neu suchen, ihn nicht.',zu:'b1',setze:{platte:false}}]},
-{typ:'rennen',id:'a1',punkte:['sonnborn','zoo','stadion'],sek:170,art:'auto',gegner:'schlaeger',musik:'auto',text:'Schnapp dir den Mantelmann, bevor er am Stadion in den Lieferwagen umsteigt'},
+{typ:'rennen',id:'a1',punkte:['sonnborn','zoo','stadion'],start:true,sek:150,art:'auto',gegner:'bahn',musik:'auto',text:'Der Mantelmann ist in die Schwebebahn gesprungen! Fahr untendrunter mit und sei vor ihm am Stadion',funk:[{wer:'mira',t:'Mantel, saubere Schuhe, kein Ticket? Dritter Wagen, hinten. Ich seh ihn. Ich brems ein bisschen. Nur ein bisschen, ich hab einen Fahrplan.'},{wer:'lakuee',t:'Mira, ich liebe deinen Fahrplan!'}]},
 {typ:'kampf',ort:'stadion',gegner:[{art:'schlaeger',n:3,name:'Mantelmann und Kollegen'}],musik:'kampf',text:'Hol dir die Festplatte'},
 {typ:'szene',zu:'gem',musik:'traurig',bilder:[
 {wer:null,t:'Du hast die Platte. Als du am Stand ankommst, sitzt Lakrümeli zwischen Scherben und hält sich einen gefrorenen Fischstäbchenkarton ans Auge.',ort:'vohwinkel_markt',kamera:'schwenk'},
@@ -88,12 +88,15 @@ export default [
 {wer:'stahl',t:'Behalten Sie es. Ihr Programm läuft tadellos. Das ganze Tal hat es gesehen. Oder eben nicht.',ort:'talwerk',kamera:'nah'},
 {wer:'seb',t:'Laküe? Wie lange stehst du da schon?',ort:'talwerk',kamera:'nah',effekt:'zeitlupe'},
 {wer:'stahl',t:'Ach, die Herren gehören zusammen. Wachschutz, begleiten Sie das hinaus. Gern unsanft.',ort:'talwerk',kamera:'halb'}]},
-{typ:'flucht',sterne:3,musik:'kampf',text:'Häng die Wachdrohnen ab. Streiten könnt ihr danach. Seb fängt trotzdem schon an.'},
-{typ:'szene',musik:'szene',bilder:[
-{wer:'seb',t:'Ich wollt es dir sagen!',ort:'laurentius',mit:['lakuee'],kamera:'halb',effekt:'wackeln'},
-{wer:'lakuee',t:'Wann? Zur Rente?',ort:'laurentius',kamera:'nah'},
-{wer:'seb',t:'Links kommt noch eine! Und zwar JEDES MAL, wenn ich dich gesehen hab! Rechts, Digga, RECHTS!',ort:'laurentius',kamera:'halb',effekt:'wackeln'},
-{wer:null,t:'So leise wart ihr noch nie zusammen einen Berg hochgelaufen wie danach.',ort:'luise',kamera:'total'}]},
+{typ:'jagd',ort:'laurentius',n:3,m:2500,mit:['seb'],musik:'spannung',text:'Seb ist auf den Beifahrersitz gesprungen. Häng den Werkschutz ab. Streiten könnt ihr danach. Theoretisch.',ruf:'Drei Kombis! Und Seb fängt schon an!',weg:'Abgehängt. Jetzt ist es sehr still im Auto.',funk:[
+{wer:'seb',t:'Ich wollt es dir sagen!'},
+{wer:'lakuee',t:'Wann? Zur Rente?'},
+{wer:'seb',t:'JEDES MAL, wenn ich dich gesehen hab! Links kommt einer! LINKS!'},
+{wer:'lakuee',t:'Vier Jahre, Seb! Und ich such mit dir zusammen den, der das gebaut hat!'},
+{wer:'seb',t:'Kannst du mich anschreien UND in den Rückspiegel gucken?'}]},
+{typ:'szene',musik:'traurig',bilder:[
+{wer:null,t:'So leise wart ihr noch nie zusammen im Auto. Der Blinker klickt noch, da steht ihr längst.',ort:'luise',kamera:'total'},
+{wer:'seb',t:'Kommst du mit hoch? Oder war es das jetzt?',ort:'luise',mit:['lakuee'],haltung:'traurig',kamera:'nah'}]},
 {typ:'raum',raum:'seb_bude',musik:'still',text:'Rein zu Seb. Tür zu.'},
 {typ:'szene',bilder:[
 {wer:'seb',t:'Die haben gesagt, das ist für Stürme. Damit nicht alles umfällt: jedes Viertel eine Viertelstunde dunkel, reihum, gerecht. Ich fand das sogar gut.',raum:'seb_bude',punkt:'tisch',haltung:'sitzen',kamera:'nah'},
@@ -304,13 +307,14 @@ export default [
 {wer:'lakuee',t:'Warum bist du nicht mehr rangegangen?'},
 {wer:'ziege',t:'Hab in der Nacht geschlafen, Laküe. Elf Anrufe. Ich lag hier und hab von einem Boot geträumt. Seitdem trau ich mich nicht mehr, müde zu sein.'}]},
 {typ:'raus',text:'Du lässt Ziege die Nudeln da. Er gießt sie fast.'},
-{typ:'chillen',id:'gem',wer:['torben'],ort:'kiosk',sek:35,welt:{zeit:'abend'},musik:'dunkel',text:'Vor dem Kiosk steht Torben mit zwei Bier. Der Einzige, der diese Woche angerufen hat.',zeilen:[
-{wer:'torben',t:'Hab das von deinem Kumpel gehört. Schlimm. Drei gegen einen, und dann noch die schönen Einkäufe.'},
-{wer:'lakuee',t:'Mh.'},
-{wer:'torben',t:'Und die anderen melden sich nicht? Also ICH würd mich melden. Sag mal, diese Platte. Ist die wenigstens sicher?'},
-{wer:'lakuee',t:'Welche Platte?'},
-{wer:'torben',t:'Na, die Urlaubsfotos.'},
-{wer:'lakuee',t:'Sind nichts geworden. Alles zu dunkel.'}]},
+{typ:'chillen',id:'gem',wer:['torben'],ort:'kiosk',sek:35,welt:{zeit:'abend'},musik:'chill',text:'Vor dem Kiosk steht Torben mit zwei Bier und einem Topf. Der Einzige, der diese Woche geklingelt hat.',zeilen:[
+{wer:'torben',t:'Linsensuppe. Selbst gemacht. Also selbst warm gemacht.'},
+{wer:'lakuee',t:'Du bist der Einzige, der diese Woche vor meiner Tür stand.'},
+{wer:'torben',t:'Ich weiß, wie das ist, wenn keiner klingelt. Irgendwann lässt man das Radio laufen, damit wer redet.'},
+{wer:'lakuee',t:'Die anderen kommen schon wieder. Oder?'},
+{wer:'torben',t:'Klar kommen die. Solche Leute hatte ich nie. Pass auf die auf, ja?'},
+{wer:'lakuee',t:'Du bist in Ordnung, Torben.'},
+{wer:'torben',t:'Sag das nicht. … Trink, wird warm.'}]},
 {typ:'geh',ort:'doeppersberg',art:'bahn',r:40,welt:{zeit:'nacht'},musik:'traurig',text:'Fahr eine Runde Schwebebahn. Mira hat Spätschicht.',funk:[
 {wer:'mira',t:'Seb isst Toast. Seit fünf Tagen. Nicht aus Not, aus Strafe.'},
 {wer:'lakuee',t:'Sag ihm…'},
@@ -428,6 +432,13 @@ export default [
 {wer:'ziege',t:'Wir haben dich für Wetter gehalten. Immer da, immer laut. Wetter fragt man nicht, wies ihm geht.'},
 {wer:'kraehe',t:'Hier bin ich einer, der was kann. Den Job behalt ich, damit das klar ist.'},
 {wer:'lakuee',t:'Sollst du auch. Ich will den Kumpel zurück, nicht den Pausenclown.'}]},
+{typ:'szene',wenn:{karte_ehrlich:false},musik:'traurig',bilder:[
+{wer:'kraehe',t:'Der helle Fleck auf Sebs Grafikkarte. „Kalk“, hast du gesagt. Laküe, ich hab den Aufkleber selbst ausgeschnitten. Ich hab ihn sofort erkannt.',ort:'muengsten',haltung:'sitzen',mit:['lakuee'],kamera:'nah'},
+{wer:'lakuee',t:'Du wusstest das? Die ganze Zeit? Warum hast du nichts gesagt?',ort:'muengsten',kamera:'nah'},
+{wer:'kraehe',t:'Ich wollt gucken, ob du es sagst. Hab lange geguckt.',ort:'muengsten',haltung:'sitzen',kamera:'nah'},
+{wer:'lakuee',t:'Ich hab dich angelogen. Wegen einer Grafikkarte. Tut mir leid, Krähe. Diesmal ohne Kalk.',ort:'muengsten',kamera:'nah'}]},
+{typ:'szene',wenn:{karte_ehrlich:true},bilder:[
+{wer:'kraehe',t:'Weißt du, warum ich hier noch sitz und nicht weglauf? Du hast mir mal ein Paket zurückgebracht, das du hättest behalten können. Das vergisst ein Lord nicht.',ort:'muengsten',haltung:'sitzen',mit:['lakuee'],kamera:'nah'}]},
 {typ:'szene',wenn:{kraehe_sieg:true},bilder:[
 {wer:'kraehe',t:'Als ich das Turnier gewonnen hab, habt ihr mich durch halb Barmen getragen. Am nächsten Tag hat keiner angerufen. Der Pokal steht jetzt in der Kantine.',ort:'muengsten',haltung:'sitzen',kamera:'nah'},
 {wer:'lakuee',t:'Dann ruf ich ab jetzt am nächsten Tag an.',ort:'muengsten',kamera:'nah'}]},
@@ -523,17 +534,37 @@ export default [
 {wer:'erna',t:'Das ist der gute, Junge. Den hab ich aufgehoben, bis ihr alle da seid.',raum:'bude',punkt:'b',kamera:'nah'}]},
 {typ:'raus',text:'Es ist dunkel geworden. Bring Lakrümeli runter. Er ist drei Stunden über der Zeit.'},
 {typ:'szene',welt:{zeit:'nacht'},musik:'spannung',bilder:[
-{wer:'torben',t:'Ach, sitzt ihr alle wieder zusammen? Das freut mich, ehrlich! Ich hab Kuchen dabei. Worum gings denn?',ort:'bude',mit:['lakuee','erna'],kamera:'halb'},
-{wer:'erna',t:'Um Kaffee.',ort:'bude',kamera:'nah'},
-{wer:null,t:'Erna guckt ihm lange nach. „Der rührt immer um“, sagt sie, „und trinkt nie aus.“',ort:'bude',kamera:'schulter'}]},
+{wer:'torben',t:'Ach, sitzt ihr alle wieder zusammen? Endlich! Ich hab extra Kuchen geholt. Ich stör auch gar nicht.',ort:'bude',mit:['lakuee','erna'],kamera:'halb'},
+{wer:'erna',t:'Wer Kuchen bringt, stört nie. Setz dich, Torben.',ort:'bude',kamera:'nah'},
+{wer:null,t:'Er bleibt bis Mitternacht und spült sogar. Nur seine Tasse steht am Ende noch voll da. Erna guckt sie lange an und sagt nichts.',ort:'bude',kamera:'schulter'}]},
 {typ:'ende',t:'Sechs Tassen, ein Senfglas. Gebrochen ist heute keine. Erna hat trotzdem nachgezählt.'}]},
 
 {id:'q19',nr:19,titel:'Der Plan',haupt:true,geber:'seb',ort:'werkstatt',lohn:200,schritte:[
-{typ:'szene',welt:{strom:true,wetter:'klar',zeit:'tag'},musik:'spannung',bilder:[
-{wer:null,t:'Lakrümelis Werkstatt. Auf der Hebebühne steht das Umspannwerk, gebaut aus Keksdosen, Modellbahn und einem halben Toaster.',raum:'werkstatt',punkt:'tisch',mit:['seb','lakruemeli','ayhmed','mike'],kamera:'schwenk'},
+{typ:'szene',welt:{strom:true,wetter:'klar',zeit:'tag'},musik:'chill',bilder:[
+{wer:'erna',t:'Junge, du bist über dreißig, und dein Wäscheständer steht in meinem Flur. Du brauchst was Eigenes. Eine Tür, die nur dir gehört. Damit du sie auflassen kannst.',raum:'bude',punkt:'b',mit:['lakuee','seb'],kamera:'halb'},
+{wer:'seb',t:'Und wir brauchen einen Ort, den TALWERK nicht kennt. Bude, Halle, Kneipe, alles schon auf deren Liste. Gib mal das Handy.',raum:'bude',punkt:'a',kamera:'nah'}]},
+{typ:'wahl',wer:'seb',frage:'Seb wischt durch die Wohnungsanzeigen. „Drei Stück, die wir bezahlen können. Also, die Erna bezahlen kann. Kaution kommt aus der Keksdose.“',optionen:[
+{t:'Südstadt, unterm Dach: 34 m², davon 9 zum aufrecht Stehen. Blick übers ganze Tal.',zu:'dach',setze:{wohnung:'dach'}},
+{t:'Arrenberg, direkt an der Schwebebahn: Alle vier Minuten tanzt das Geschirr.',zu:'bahn',setze:{wohnung:'bahn'}},
+{t:'Ölberg, Souterrain, zwei Häuser neben Erna: „Charmant.“ Das Wort stand dreimal in der Anzeige.',zu:'keller',setze:{wohnung:'keller'}}]},
+{typ:'rede',id:'dach',zu:'umzug',wer:'passant',ort:'stadthalle',haltung:'reden',text:'Triff die Vermieterin an der Stadthalle und schau dir das Dachzimmer an',zeilen:[
+{wer:'passant',t:'Achtung, Balken. Achtung, Balken. Achtung … ja, der auch. Dafür sehen Sie von hier jedes Licht im Tal.'},
+{wer:'lakuee',t:'Und jedes, das ausgeht. Ich nehm sie.'}]},
+{typ:'rede',id:'bahn',zu:'umzug',wer:'passant',ort:'arrenberg',haltung:'reden',text:'Schau dir das Zimmer an der Schwebebahn an',zeilen:[
+{wer:'passant',t:'Ruhige Lage. Also zwischen den Bahnen. Die Fahrerin winkt sogar rein. Junge Frau, etwas streng.'},
+{wer:'lakuee',t:'Mira. Dann hab ich ja schon eine Klingel. Ich nehm sie.'}]},
+{typ:'rede',id:'keller',wer:'passant',ort:'oelberg',haltung:'reden',text:'Schau dir das Souterrain am Ölberg an',zeilen:[
+{wer:'passant',t:'Tageslicht gibt es von elf bis elf Uhr zwanzig. Man sieht viele Schuhe. Man lernt die Leute anders kennen.'},
+{wer:'lakuee',t:'Krähe wird durchdrehen vor Glück. Ich nehm sie.'}]},
+{typ:'szene',id:'umzug',musik:'sieg',bilder:[
+{wer:null,t:'Der Umzug dauert elf Minuten: zwei Taschen, ein Farn, ein Senfglas. Und dann stehen sie alle in einem leeren Zimmer und grinsen.',ort:'oelberg',mit:['lakuee','mike','seb','lakruemeli'],kamera:'schwenk'},
+{wer:'torben',t:'Ich hab die Kartons getragen! Beide! Soll ich den Zweitschlüssel nehmen? Einer muss doch den Farn gießen, wenn ihr unterwegs seid.',ort:'oelberg',haltung:'tragen',kamera:'nah'},
+{wer:'lakuee',t:'Drei Schlüssel. Mike, Seb, Torben. Erste eigene Tür meines Lebens, und ich geb sofort die Schlüssel weg.',ort:'oelberg',mit:['torben','mike'],kamera:'nah'}]},
+{typ:'szene',musik:'spannung',bilder:[
+{wer:null,t:'Für den Plan reicht das Zimmer nicht. Auf Lakrümelis Hebebühne steht das Umspannwerk, gebaut aus Keksdosen, Modellbahn und einem halben Toaster.',raum:'werkstatt',punkt:'tisch',mit:['seb','lakruemeli','ayhmed','mike'],kamera:'schwenk'},
 {wer:'seb',t:'Hier drin steht der Kasten, der entscheidet, wer Strom hat und wer nicht. Wenn wir seine Protokolle haben, kann keiner mehr „Störung“ sagen.',raum:'werkstatt',punkt:'wirt',kamera:'nah'},
 {wer:'ayhmed',t:'Und warum ist der Wachmann ein Gummibär?',raum:'werkstatt',punkt:'a',kamera:'nah'},
-{wer:'lakruemeli',t:'Weil die Spielzeugpolizei im Dreierpack teurer war. Die Gummibären sind die Drohnen. Der ANGEBISSENE ist die MANTIS.',raum:'werkstatt',punkt:'tisch',haltung:'sitzen',kamera:'halb'},
+{wer:'lakruemeli',t:'Weil die Spielzeugpolizei im Dreierpack teurer war. Der ANGEBISSENE ist die MANTIS. Eine Wachmaschine, groß wie ein Bus. Gibt nur eine davon.',raum:'werkstatt',punkt:'tisch',haltung:'sitzen',kamera:'halb'},
 {wer:'mike',t:'Tut mir leid. Ich wusste nicht, dass der wichtig ist.',raum:'werkstatt',punkt:'b',kamera:'nah'}]},
 {typ:'szene',wenn:{platte:true},bilder:[
 {wer:'seb',t:'Die Platte liegt in Ernas Nähkasten, unter den Knöpfen. Sie zeigt, WIE das Programm arbeitet. Aber nicht, wer auf den Knopf drückt.',raum:'werkstatt',punkt:'wirt',mit:['lakuee','lakruemeli'],kamera:'nah'},
@@ -544,14 +575,14 @@ export default [
 {typ:'szene',wenn:{nachbar_freund:true},bilder:[
 {wer:'ziege',t:'Mein Gartennachbar war dreißig Jahre Pförtner am Umspannwerk. Seit der Sache mit meinen Pflanzen, wo wir ihm geglaubt haben, bringt er mir Kohlrabi. Und heute das.',raum:'werkstatt',punkt:'c',mit:['lakuee','seb'],kamera:'halb'},
 {wer:null,t:'Auf einer Serviette: der alte Dienstplan. Mit einem Kreuz bei halb elf und den Worten „Da schläft der Hund“.',raum:'werkstatt',punkt:'tisch',kamera:'boden'}]},
-{typ:'schalter',ort:'umspannwerk',was:'Fotopunkt am Zaun',n:5,r:90,text:'Dreh eine Runde ums Umspannwerk und fotografier Kameras und Drohnen. Du bist ein begeisterter Vogelfreund.'},
+{typ:'schalter',ort:'umspannwerk',was:'Fotopunkt am Zaun',n:5,r:90,text:'Dreh eine Runde ums Umspannwerk und fotografier Kameras, Tore und Wachleute. Du bist ein begeisterter Vogelfreund.'},
 {typ:'folge',wer:'passant',von:'umspannwerk',nach:'arrenberg',text:'Schichtende. Ein Techniker geht nach Hause und redet mit sich selbst. Hör mal, was er sagt.'},
 {typ:'szene',musik:'szene',bilder:[
 {wer:'passant',t:'Sie laufen mir seit dem Zaun nach. Entweder Sie rauben mich aus, oder Sie sind der Vogelfreund.',ort:'arrenberg',mit:['lakuee'],kamera:'halb'},
 {wer:'lakuee',t:'Vogelfreund.',ort:'arrenberg',kamera:'nah'},
 {wer:'passant',t:'Meine Mutter lag in der Klinik, als wir den Arrenberg dunkel gemacht haben. Ich hab den Befehl GELESEN. „Test“. Ich sag nichts. Aber samstags lehn ich die hintere Tür nur an.',ort:'arrenberg',kamera:'nah'}]},
 {typ:'rede',wer:'mira',ort:'sonnborn',haltung:'stehen',text:'Mira hat von oben alles im Blick. Hol dir ihren Bericht.',zeilen:[
-{wer:'mira',t:'Ich fahr da jeden Tag sechzehnmal vorbei. Bei Regen bleiben die Drohnen am Boden, zwei von denen kleben immer an der Nordseite.'},
+{wer:'mira',t:'Ich fahr da jeden Tag sechzehnmal vorbei. Bei Regen sitzen die Wachleute im Häuschen und spielen Karten. Nur der Dicke an der Nordseite dreht seine Runde, alle vier Minuten.'},
 {wer:'lakuee',t:'Du hast das mitgeschrieben?'},
 {wer:'mira',t:'Mein Bruder hat Mist programmiert, ich hing über der Wupper, und Lakrümeli hat eine Milz weniger. Ich hab das LAMINIERT, Laküe.'}]},
 {typ:'raum',raum:'werkstatt',text:'Zurück in die Werkstatt. Alle da, alle reden gleichzeitig.'},
@@ -573,33 +604,32 @@ export default [
 {wer:'kraehe',t:'Ich hab Samstag Nachtschicht getauscht. Gegen drei Sonntage. Nur dass das hier mal einer würdigt.'},
 {wer:'lakuee',t:'Danke, Krähe. Im Ernst.'},
 {wer:'kraehe',t:'Oh. Okay. Das ging jetzt schnell. Weitermachen.'},
-{wer:'torben',t:'Ich würd ja auch helfen. Ich kann fahren, ich kann Schmiere stehen. Wann soll es denn genau losgehen?'},
-{wer:'ayhmed',t:'Samstag, neun Uhr, hintere…'},
-{wer:'lakruemeli',t:'Senf! Ayhmed, reich mal den Senf. Jetzt.'},
-{wer:'torben',t:'Neun Uhr. Schön. Da ist es ja dunkel.'},
+{wer:'torben',t:'Ich fahr den zweiten Wagen. Ehrlich. Ihr wart die Ersten, die mich gefragt haben, ob ich Senf will.'},
+{wer:'ayhmed',t:'Samstag, neun Uhr, hintere Tür! Bruder, ich bin so aufgeregt, ich erzähl das gleich noch mal!'},
+{wer:'lakruemeli',t:'Bitte nicht. Der Kiosk hört schon mit.'},
 {wer:'mike',t:'Wenn was schiefgeht: Keiner bleibt zurück. Auch nicht für Papier. Schwört.'}]},
 {typ:'szene',musik:'spannung',bilder:[
-{wer:'erna',t:'Ich hab euch Stullen gemacht. Für jeden zwei. Für den Torben eine, der hat noch keinen Hunger bei mir gehabt.',ort:'werkstatt',mit:['lakuee'],kamera:'halb'},
-{wer:'lakuee',t:'Du magst ihn nicht.',ort:'werkstatt',kamera:'nah'},
-{wer:'erna',t:'Er kennt eure Geburtstage, eure Autos und eure Uhrzeiten. Und jetzt sag mir eine Sache, die du von IHM weißt.',ort:'werkstatt',kamera:'nah'},
-{wer:null,t:'Du überlegst. Lange. An der Feuertonne lacht Torben als Letzter und hört als Erster auf.',ort:'werkstatt',kamera:'schulter',effekt:'zeitlupe'}]},
+{wer:'erna',t:'Ich hab euch Stullen gemacht. Für jeden zwei. Zähl mal durch, Junge. Wie viele hier wissen, was Samstag ist?',ort:'werkstatt',mit:['lakuee'],kamera:'halb'},
+{wer:'lakuee',t:'Zehn. Alles Freunde.',ort:'werkstatt',kamera:'nah'},
+{wer:'erna',t:'Ich schenk seit sechzig Jahren Kaffee aus. Einer hier am Feuer hat heute Angst. Ich weiß nur nicht, ob um euch. Oder vor euch.',ort:'werkstatt',kamera:'nah'},
+{wer:null,t:'Du guckst in die Runde. Seb kaut an den Nägeln. Krähe starrt aufs Handy. Ayhmed flüstert ins dritte Telefon. Torben hält Lakrümeli den Teller.',ort:'werkstatt',kamera:'schulter',effekt:'zeitlupe'}]},
 {typ:'ende',t:'Zehn Leute wissen, wann es losgeht. Einer zu viel.'}]},
 
 {id:'q20',nr:20,titel:'Umspannwerk',haupt:true,geber:'mike',ort:'umspannwerk',lohn:500,schritte:[
 {typ:'szene',welt:{strom:true,wetter:'regen',zeit:'nacht'},musik:'spannung',bilder:[
 {wer:null,t:'Samstag, 20:52 Uhr. Regen auf Blech. Hinter dem Zaun summt etwas, das eine halbe Stadt im Griff hat.',ort:'umspannwerk',kamera:'drohne'},
-{wer:'lakruemeli',t:'Funkprobe. Hier Basis Milzlos. Wenn einer an einer Drohne vorbeikommt: Rotoren mitbringen. Die kosten einzeln ein Vermögen.',raum:'werkstatt',punkt:'tisch',haltung:'sitzen',kamera:'nah'},
+{wer:'lakruemeli',t:'Funkprobe. Hier Basis Milzlos. Wenn einer an der MANTIS vorbeikommt: Schrauben mitbringen. Die kosten einzeln ein Vermögen.',raum:'werkstatt',punkt:'tisch',haltung:'sitzen',kamera:'nah'},
 {wer:'mike',t:'Laküe? Hab Schiss.',ort:'umspannwerk',mit:['lakuee'],kamera:'nah'},
 {wer:'lakuee',t:'Ich auch. Aber deiner ist zwei Köpfe größer. Komm.',ort:'umspannwerk',kamera:'halb'}]},
 {typ:'geh',wenn:{plan:'leise'},ort:'umspannwerk',art:'fuss',mit:['mira','ziege'],r:20,text:'Mit Mira und Ziege an der Nordseite entlang. Kein Wort, kein Ast, kein Mike.',funk:[
-{wer:'mira',t:'Laminat sagt: noch vierzig Sekunden, dann dreht die Drohne.'},
+{wer:'mira',t:'Laminat sagt: noch vierzig Sekunden, dann kommt der Dicke wieder um die Ecke.'},
 {wer:'ziege',t:'Der Regen ist auf unserer Seite. Ich hab vorhin mit ihm geredet.'}]},
 {typ:'spiel',wenn:{plan:'leise'},spiel:'schloss',titel:'Angelehnt, hat er gesagt. Aber davor hängt noch ein Gitter.',schwer:3},
 {typ:'szene',wenn:{plan:'laut'},musik:'sieg',bilder:[
 {wer:null,t:'Ein Abschleppwagen mit neunzehn Hupen biegt um die Ecke. Auf der Ladefläche: Lichterkette, Nebelmaschine und Lord Super Krähe am Mischpult.',ort:'umspannwerk',kamera:'schwenk',effekt:'blitz'},
 {wer:'kraehe',t:'GUTEN ABEND, UMSPANNWERK! DER LORD IST ZURÜCK! WO SIND EURE HÄNDE?',ort:'umspannwerk',haltung:'tanzen',kamera:'halb',effekt:'wackeln'},
 {wer:'ayhmed',t:'Pannendienst! Wer hat hier eine Panne bestellt? Nein? Dann ist das jetzt eine Überraschungspanne!',ort:'umspannwerk',kamera:'nah'}]},
-{typ:'halte',wenn:{plan:'laut'},ort:'umspannwerk',sek:60,r:45,wellen:[{art:'drohne',n:4},{art:'schlaeger',n:4}],musik:'kampf',text:'Halt die Wachen vorne beschäftigt, bis Seb die Hintertür hat. Beschütz den Abschlepper.'},
+{typ:'halte',wenn:{plan:'laut'},ort:'umspannwerk',sek:60,r:45,wellen:[{art:'schlaeger',n:4,name:'Wachschutz'},{art:'schlaeger',n:5,name:'Wachschutz'}],musik:'kampf',text:'Halt die Wachen vorne beschäftigt, bis Seb die Hintertür hat. Beschütz den Abschlepper.'},
 {typ:'raum',raum:'umspannwerk',musik:'spannung',text:'Rein, bevor die Tür zufällt'},
 {typ:'spiel',spiel:'sicherung',titel:'Notlicht an, Alarm aus. Bitte in dieser Reihenfolge.',schwer:3},
 {typ:'szene',musik:'dunkel',bilder:[
@@ -629,9 +659,8 @@ export default [
 {wer:'seb',t:'Die Protokolle sind weg. Gelöscht, vor meiner Nase. Aber ich hab gesehen, wohin die Kopie geht: ein Server in Remscheid.',raum:'umspannwerk',punkt:'tisch',mit:['lakuee'],kamera:'nah'},
 {wer:'lakuee',t:'Dann war es heute eben nur das Licht. „Nur“. Hör mal, wie das klingt.',raum:'umspannwerk',punkt:'a',kamera:'nah'}]},
 {typ:'raus',id:'gem',musik:'boss',text:'Raus hier! Die hintere Tür ist nicht mehr angelehnt. Sie ist weg.'},
-{typ:'kampf',ort:'umspannwerk',gegner:[{art:'drohne',n:4},{art:'boss',n:1,name:'MANTIS'}],mit:['mike'],musik:'boss',text:'Die MANTIS steht im Hof. In echt ist sie nicht angebissen.'},
-{typ:'flucht',sterne:4,musik:'auto',text:'Weg vom Umspannwerk. Mike sitzt schon im Wagen und hält dir die Tür auf. Während der Fahrt.'},
-{typ:'geh',ort:'engelnberg',r:40,musik:'szene',text:'Treffpunkt Engelnberg. Zähl durch, wenn du oben bist.',funk:[
+{typ:'kampf',ort:'umspannwerk',gegner:[{art:'schlaeger',n:3,name:'Wachschutz'},{art:'boss',n:1,name:'MANTIS'}],mit:['mike'],musik:'boss',text:'Die MANTIS steht im Hof. In echt ist sie nicht angebissen.'},
+{typ:'jagd',ort:'engelnberg',n:3,m:3200,mit:['mike'],musik:'auto',text:'Weg vom Umspannwerk! Mike hält dir die Tür auf. Während der Fahrt. Treffpunkt Engelnberg.',ruf:'Halb TALWERK hinter euch!',weg:'Abgehängt. Zähl durch!',funk:[
 {wer:'lakruemeli',t:'Basis an alle. Meldet euch. Einzeln. Mit Namen. Ich hab hier eine Liste und einen Puls von hundertsechzig.'},
 {wer:'mira',t:'Mira. Seb auch, der übergibt sich nur kurz.'},
 {wer:'ayhmed',t:'Ayhmed! Der Schlepper hat ein Loch, wo vorher Tür war, aber sonst super!'},
@@ -640,8 +669,10 @@ export default [
 {wer:null,t:'Alle da. Unter euch liegt das Tal, nass und leuchtend, und tut, als wär nichts gewesen.',ort:'engelnberg',mit:['lakuee','mike','seb','ziege','ayhmed','kraehe','mira'],kamera:'schwenk'},
 {wer:'mike',t:'Keiner zurückgeblieben. Ich hab dreimal gezählt.',ort:'engelnberg',kamera:'nah'},
 {wer:'seb',t:'Neun Uhr. Das haben wir EINMAL laut gesagt. An der Feuertonne.',ort:'engelnberg',kamera:'nah'},
-{wer:'ayhmed',t:'Hat mal einer Torben erreicht? Der wollte doch Schmiere stehen. Nicht dass dem was passiert ist!',ort:'engelnberg',kamera:'halb'},
-{wer:null,t:'Keiner antwortet. Über Langerfeld, genau da, wo Ayhmeds Hof liegt, gehen sechs rote Lichter an und bleiben in der Luft stehen.',ort:'engelnberg',kamera:'total',effekt:'dunkel'}]},
+{wer:'mike',t:'Krähe. Du warst vorhin zwanzig Minuten nicht am Funk.',ort:'engelnberg',kamera:'nah'},
+{wer:'kraehe',t:'KABELPROBLEM! Guckt mich nicht so an! Ich hab drei Sonntage dafür gegeben!',ort:'engelnberg',mit:['mike','ayhmed'],kamera:'nah'},
+{wer:'ayhmed',t:'Hört auf! Alle! Hat einer Torben erreicht? Der sollte den zweiten Wagen fahren. Nicht dass dem was passiert ist!',ort:'engelnberg',kamera:'halb'},
+{wer:null,t:'Keiner antwortet. Über Langerfeld, genau da, wo Ayhmeds Hof liegt, gehen zwölf Paar Scheinwerfer an. Sie rollen langsam auf sein Tor zu.',ort:'engelnberg',kamera:'total',effekt:'dunkel'}]},
 {typ:'ende',t:'Jetzt weißt du, wo die Beweise sind. Und TALWERK weiß, wo ihr wohnt.'}]},
 
 // ---------- Nebenquests ----------
@@ -781,5 +812,55 @@ export default [
 {wer:'passant',t:'Dann muss ich… Moment. Wie seh ich aus? Sitzt der Schal?'},
 {wer:'lakuee',t:'Der Schal ist furchtbar.'},
 {wer:'passant',t:'Gut. Dann erkennt sie mich.'}]},
-{typ:'ende',id:'ende',t:'Fundsache 214: abgeholt. Mira hat im Formular unter „Zustand“ eingetragen: „wie neu“.'}]}
+{typ:'ende',id:'ende',t:'Fundsache 214: abgeholt. Mira hat im Formular unter „Zustand“ eingetragen: „wie neu“.'}]},
+
+{id:'n19',titel:'Heiße Ware',haupt:false,ab:9,geber:'lakruemeli',ort:'werkstatt',lohn:250,schritte:[
+{typ:'szene',welt:{zeit:'tag',wetter:'klar'},musik:'stadt',bilder:[
+{wer:'lakruemeli',t:'Tuning-Toni aus Sonnborn verkauft „Energiesparfelgen“. Neunhundert Euro der Satz. An vierzehn Rentner. Das ist LACK, Laküe. Silberner LACK.',raum:'werkstatt',punkt:'wirt',mit:['lakuee'],kamera:'halb'},
+{wer:'lakuee',t:'Und du willst ihm jetzt die Meinung sagen.',raum:'werkstatt',punkt:'a',kamera:'nah'},
+{wer:'lakruemeli',t:'Nein. Ich will ihm den Vorführwagen sagen. Der steht offen am Straßenrand, damit alle gucken. Wir gucken. Dann fahren wir.',raum:'werkstatt',punkt:'wirt',kamera:'nah'}]},
+{typ:'klau',ort:'sonnborn',farbe:0x8a24c8,bau:5,mit:['lakruemeli'],wache:[{art:'schlaeger',n:2,name:'Tonis Azubi'}],musik:'spannung',text:'Hol dir Tonis lila Vorführwagen in Sonnborn',ruf:'„Nur gucken! NUR GUCKEN!“'},
+{typ:'tanken',mit:['lakruemeli'],musik:'auto',text:'Tank leer. Der spart wirklich Energie. Roll zur nächsten Tankstelle, dann E halten',funk:[
+{wer:'lakruemeli',t:'Nadel auf null. Das ist kein Auto, das ist ein Ausstellungsstück mit Hupe.'},
+{wer:'lakuee',t:'Wir klauen eine Karre, und du willst erst mal tanken.'},
+{wer:'lakruemeli',t:'Und ein Eis. Zwei zum Preis von einem, stand draußen dran.'}]},
+{typ:'jagd',ort:'zoo',beute:true,n:3,m:2400,mit:['lakruemeli'],musik:'auto',text:'Toni hat Freunde mit Unterbodenlicht. Fahr ihnen davon',ruf:'Drei Tiefflieger im Rückspiegel!',weg:'An der Bodenwelle war Schluss. Für deren Spoiler.',funk:[
+{wer:'lakruemeli',t:'Deren Autos liegen drei Zentimeter über der Straße! Such eine Bodenwelle! Wuppertal BESTEHT aus Bodenwellen!'},
+{wer:'lakuee',t:'Halt dein Eis fest!'}]},
+{typ:'abgeben',geld:900,mit:['lakruemeli'],musik:'stadt',text:'Jetzt muss die lila Karre verschwinden. Ab in die Werkstatt'},
+{typ:'wahl',wer:'lakruemeli',frage:'Neunhundert Euro, bar, in einer Brötchentüte. Lakrümeli guckt auf die Liste mit den vierzehn Namen. Dann auf dich. „Sag du.“',optionen:[
+{t:'Die Rentner kriegen ihr Geld. Jeder seinen Teil.',zu:'a1',geld:-850,setze:{toni_ehrlich:true}},
+{t:'Halbe-halbe. Risiko muss sich lohnen.',zu:'b1',setze:{toni_ehrlich:false}}]},
+{typ:'szene',id:'a1',zu:'ende',musik:'szene',bilder:[
+{wer:'passant',t:'Einundsechzig Euro? Von Toni? Freiwillig? Junge, ich bin fünfundachtzig, nicht blöd. … Danke. Hier, Gurken. Eingelegt. Nimm.',ort:'sonnborn',mit:['lakuee','lakruemeli'],kamera:'nah'},
+{wer:null,t:'Am Abend stehen vierzehn Gläser Gurken in der Werkstatt. Lakrümeli hat sie nach Datum sortiert. Er ist sehr glücklich.',raum:'werkstatt',kamera:'total'}]},
+{typ:'szene',id:'b1',bilder:[
+{wer:'lakruemeli',t:'Vierhundertfünfzig! Ich kauf mir … nichts. Komisch. Mir fällt nichts ein. Mir fällt sonst IMMER was ein.',raum:'werkstatt',punkt:'wirt',mit:['lakuee'],kamera:'nah'},
+{wer:null,t:'Nachts wirft einer vierzehn Umschläge in vierzehn Briefkästen. Der Kassenbon für die Umschläge liegt am Morgen in der Werkstatt. Sie waren im Angebot.',ort:'sonnborn',kamera:'total'}]},
+{typ:'ende',id:'ende',t:'Toni verkauft jetzt Fahrräder. Mit Energiesparpedalen.'}]},
+
+{id:'n20',titel:'Mira gegen den Rest der Welt',haupt:false,ab:12,geber:'mira',ort:'sonnborn',lohn:300,schritte:[
+{typ:'rede',wer:'mira',ort:'sonnborn',haltung:'reden',welt:{zeit:'tag',wetter:'klar',strom:true},musik:'stadt',text:'Mira hat Pause und schlechte Laune',zeilen:[
+{wer:'mira',t:'Dein Freund Ayhmed sagt, ein Auto ist schneller als meine Bahn. Laut. Vor Kollegen.'},
+{wer:'lakuee',t:'Er meint das nicht so.'},
+{wer:'mira',t:'Ich schon. Du unten, ich oben, bis zum Arrenberg. Wer verliert, putzt Wagen 17. Von innen. Da war gestern eine Kindergruppe drin.'}]},
+{typ:'wahl',wer:'mira',frage:'„Und? Fair? Oder habt ihr wieder einen Kumpel, der einen Kumpel kennt?“',optionen:[
+{t:'„Fair. Du oben, ich unten, möge der Bessere putzen lassen.“',zu:'fair'},
+{t:'„Fair.“ (Und Ayhmed soll oben am Bahnsteig ein bisschen quatschen.)',zu:'list'}]},
+{typ:'rennen',id:'fair',zu:'ziel',punkte:['sonnborn','zoo','arrenberg'],start:true,sek:230,art:'auto',gegner:'bahn',musik:'auto',text:'Unterm Gerüst entlang zum Arrenberg. Mira fährt über dir',funk:[
+{wer:'mira',t:'Verehrte Fahrgäste, wir fahren heute gegen einen gelben Wagen. Bitte festhalten und gehässig winken.'},
+{wer:'lakuee',t:'Du hast keine Ampeln!'},
+{wer:'mira',t:'Stimmt. Seit 1901 nicht.'}]},
+{typ:'spiel',id:'list',spiel:'funk',titel:'Ayhmed per Funk auf den Bahnsteig lotsen',schwer:1},
+{typ:'rennen',punkte:['sonnborn','zoo','arrenberg'],start:true,sek:230,mal:1.5,art:'auto',gegner:'bahn',musik:'auto',text:'Ayhmed hält die Bahn auf. Unterm Gerüst zum Arrenberg!',funk:[
+{wer:'ayhmed',t:'Entschuldigung, fährt die nach Solingen? Nein? Und wenn sie wenden würde? Warten Sie, mein Cousin hat auch eine Frage!'},
+{wer:'mira',t:'Laküe! Hier steht Ayhmed in der Tür! Das ist BETRUG!'}]},
+{typ:'szene',id:'ziel',musik:'sieg',bilder:[
+{wer:null,t:'Eine Wagenlänge. Oben geht das Fenster auf, und eine Hand hält einen Putzlappen raus.',ort:'arrenberg',kamera:'schwenk'},
+{wer:'mira',t:'Verloren ist verloren. Aber der Lappen ist groß genug für zwei.',ort:'arrenberg',mit:['lakuee'],kamera:'nah'}]},
+{typ:'chillen',wer:['mira','ayhmed'],ort:'arrenberg',sek:35,musik:'chill',text:'Wagen 17 putzen, zu dritt',zeilen:[
+{wer:'mira',t:'Weißt du, wann ich das letzte Mal gegen wen gefahren bin? Mit Seb. Auf Bobbycars. Er hat geheult.'},
+{wer:'ayhmed',t:'Wer hat gewonnen?'},
+{wer:'mira',t:'Er. Ich hab ihn gelassen. Sagt ihm das bloß nie.'}]},
+{typ:'ende',t:'Wagen 17 glänzt. Unter Sitz 12 klebt jetzt ein Zettel: „Hier verlor Mira. Einmal.“'}]}
 ];

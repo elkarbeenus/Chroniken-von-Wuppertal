@@ -33,11 +33,11 @@ export const autoForm=(art,fein=true)=>(formen[art*2+(fein?0:1)]??=karosse(art,f
 const FE=ARTEN.map(a=>new T.Vector4(...a.s)),EN=ARTEN.map(a=>new T.Vector4(a.haube[0][0],a.haube.at(-1)[0],a.dw,0)),OHNE=EN[1].clone().setW(1)// das eigene Auto trägt ein Wunschkennzeichen aus fahrspass.js
 /** Lackstoff. lage: x Raddrehung, y Lenkwinkel, z Bremse 0..1, w Licht an */
 // innen: 1 = Karosserie mit offenen Fenstern und dunklem Innenraum, 2 = nur die Scheiben, durchsichtig (wenn Freunde mitfahren)
-export function autoStoff(farbe,art=0,grob=false,innen=0){let m=new T.MeshLambertMaterial(innen===1?{color:farbe,side:T.DoubleSide}:innen?{color:farbe,transparent:true,depthWrite:false}:{color:farbe}),un={lage:{value:new T.Vector4(0,0,0,0)},fe:{value:FE[art]},en:{value:farbe===0xffc21a||farbe?.ohne?OHNE:EN[art]},rn:{value:rauschen()}};m.userData.lage=un.lage.value
+export function autoStoff(farbe,art=0,grob=false,innen=0){let m=new T.MeshLambertMaterial(innen===1?{color:farbe,side:T.DoubleSide}:innen?{color:farbe,transparent:true,depthWrite:false}:{color:farbe}),un={lage:{value:new T.Vector4(0,0,0,0)},fe:{value:FE[art]},en:{value:farbe===0xffc21a||farbe?.ohne?OHNE:EN[art]},rn:{value:rauschen()},weh:{value:new T.Vector4(0,0,0,0)}};m.userData.lage=un.lage.value;m.userData.weh=un.weh.value// weh: Schaden vorn, hinten, Schmutz, frei (klauen.js)
 m.onBeforeCompile=q=>{grund(q);Object.assign(q.uniforms,un)
-q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float teil;uniform vec4 lage;varying vec3 vO,vON;varying vec3 vK;').replace('#include <beginnormal_vertex>',`vec3 objectNormal=normal;vec3 pos=position;vec2 dr=vec2(cos(lage.y),sin(lage.y));bool rad=teil>.5&&teil<2.5;if(rad&&position.z<0.){vec2 c=vec2(sign(position.x)*.8,-1.36),e=pos.xz-c;pos.xz=c+vec2(e.x*dr.x-e.y*dr.y,e.x*dr.y+e.y*dr.x);objectNormal.xz=vec2(objectNormal.x*dr.x-objectNormal.z*dr.y,objectNormal.x*dr.y+objectNormal.z*dr.x);}`)
+q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float teil;uniform vec4 lage,weh;varying vec3 vO,vON;varying vec3 vK;').replace('#include <beginnormal_vertex>',`vec3 objectNormal=normal;vec3 pos=position;if(teil<.5&&weh.x+weh.y>0.){float d=weh.x*smoothstep(.1,-1.9,pos.z)+weh.y*smoothstep(-.1,1.9,pos.z),n=.5+.5*sin(pos.z*5.3+pos.x*3.7)*sin(pos.y*9.1+pos.x*4.3+1.3);pos-=normal*d*n*.17;objectNormal=normalize(normal+d*.5*vec3(sin(pos.z*11.),cos(pos.y*13.+pos.x*7.),sin(pos.x*9.+pos.y*5.)));}vec2 dr=vec2(cos(lage.y),sin(lage.y));bool rad=teil>.5&&teil<2.5;if(rad&&position.z<0.){vec2 c=vec2(sign(position.x)*.8,-1.36),e=pos.xz-c;pos.xz=c+vec2(e.x*dr.x-e.y*dr.y,e.x*dr.y+e.y*dr.x);objectNormal.xz=vec2(objectNormal.x*dr.x-objectNormal.z*dr.y,objectNormal.x*dr.y+objectNormal.z*dr.x);}`)
 .replace('#include <begin_vertex>','vec3 transformed=pos;vO=position;vON=normal;vK=vec3(uv,teil);')
-q.fragmentShader=q.fragmentShader.replace('void main() {',`uniform vec4 lage,fe,en;uniform sampler2D rn;varying vec3 vO,vON,vK;
+q.fragmentShader=q.fragmentShader.replace('void main() {',`uniform vec4 lage,fe,en,weh;uniform sampler2D rn;varying vec3 vO,vON,vK;
 float kasten(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
 float an_(float d,float w){return clamp(.5-d/w,0.,1.);}
 void main() {`).replace('#include <color_fragment>',`#include <color_fragment>
@@ -52,7 +52,7 @@ float f=an_(fuge-.004,w)*min(1.,.011/w);lack*=1.-.85*f*(.2+.8*max(seit,step(5.,j
 float griff=an_(kasten(vec2(o.z-.16,o.y-.80),vec2(.085,.013),.012),w)+an_(kasten(vec2(o.z-.92,o.y-.82),vec2(.085,.013),.012),w);lack=mix(lack,lack*.45+.12,griff*seit*step(j,5.));
 lack=mix(lack,vec3(.018),an_(o.y-.255,w));
 if(o.z<en.x+.55){float l=kasten(vec2(ax-.62,o.y-.665-.05*(ax-.6)),vec2(.165,.058),.05),k=an_(kasten(vec2(ax,o.y-.44),vec2(.46,.10),.05),w);lack=mix(lack,vec3(.012+.05*step(.5,fract(o.y*26.))),k);F0=mix(F0,.02,k);
-float s=an_(l,w)*step(.2,-vON.z);if(s>0.){float r=length(vec2(ax-.56,o.y-.665)),r2=length(vec2(ax-.70,o.y-.672));vec3 c=mix(vec3(.10),vec3(.75),smoothstep(.055,.03,min(r,r2)));lack=mix(lack,c,s);F0=mix(F0,.18,s);glut+=s*lage.w*vec3(1.,.93,.80)*(1.2+11.*smoothstep(.050,.015,min(r,r2)));}
+float s=an_(l,w)*step(.2,-vON.z);if(s>0.){float ganz=1.-step(.55,weh.x)*step(0.,o.x);float r=length(vec2(ax-.56,o.y-.665)),r2=length(vec2(ax-.70,o.y-.672));vec3 c=mix(vec3(.10),vec3(.75),smoothstep(.055,.03,min(r,r2)));lack=mix(lack,c,s);F0=mix(F0,.18,s);glut+=ganz*s*lage.w*vec3(1.,.93,.80)*(1.2+11.*smoothstep(.050,.015,min(r,r2)));}
 lack=mix(lack,vec3(.55),an_(length(vec2(o.x,o.y-.615))-.036,w)*.9);}
 if(o.z>en.y-.60){float l=kasten(vec2(ax-.665,o.y-.80),vec2(.125,.075),.03),s=an_(l,w)*step(.12,vON.z+.35*step(.6,ax));float b=an_(abs(o.y-.80)-.018,w);if(s>0.){lack=mix(lack,mix(vec3(.22,.008,.008),vec3(.5,.45,.42),b*.6),s);glut+=s*vec3(1.,.035,.02)*(lage.w*.9+lage.z*5.)*(1.-.5*b);F0=mix(F0,.10,s);}
 lack=mix(lack,vec3(.02),an_(o.y-.37,w)*.9);}
@@ -66,8 +66,9 @@ if(scheibe>.5)discard;
 #elif INNEN==2
 if(scheibe<.5)discard;
 #endif
-// feiner Straßenschmutz unten
-float sch=smoothstep(.62,.22,o.y)*.35*(.5+texture2D(rn,o.zy*.11).r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.09,.075),sch*(1.-scheibe));F0*=1.-sch*.8;}
+// Kratzer und Beulenrost, feiner Straßenschmutz unten
+if(weh.x+weh.y>0.){float d=weh.x*smoothstep(.3,-1.9,o.z)+weh.y*smoothstep(-.3,1.9,o.z),r=texture2D(rn,vec2(o.z*.10+o.x*.16,o.y*1.1+o.x*.3)).r,k=smoothstep(.90-.32*d,.94-.26*d,r)*(1.-scheibe)*min(1.,d*3.);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.30,.29,.28),vec3(.16,.07,.03),texture2D(rn,o.zy*.37).r),k*.8);F0*=1.-.5*k;float s=scheibe*step(.6,d)*smoothstep(.02,.0,abs(fract((o.x*1.3+o.y*2.1+o.z*.7+texture2D(rn,o.xy*.2).r*.35)*3.)-.5));diffuseColor.rgb+=s*.35;}
+float sch=min(1.,smoothstep(.62+weh.z*.75,.22,o.y)*(.35+weh.z*.95))*(.5+texture2D(rn,o.zy*.11).r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.09,.075),sch*(1.-scheibe));F0*=1.-sch*.8;}
 else if(teil<1.5){diffuseColor.rgb=vec3(.016)*(.7+.6*texture2D(rn,vec2(atan(o.y-.335,o.z)*2.,o.x*3.)).r);F0=.02;glatt=.45;}
 else if(teil<2.5){vec2 q=vK.xy;float a=atan(q.y,q.x)-lage.x*sign(o.x),r=length(q),sp=abs(fract(a*.7957747)-.5)*2.,k=smoothstep(.30+.22*r,.40+.22*r,sp)*smoothstep(.93,.88,r)*smoothstep(.20,.26,r);diffuseColor.rgb=mix(vec3(.34,.35,.36),vec3(.012),k);F0=mix(.42,.02,k);glatt=.82;}
 else if(teil<3.5){diffuseColor.rgb=vec3(.012);F0=.015;glatt=.5;gOffen=.3;}
@@ -92,8 +93,8 @@ diffuseColor.a=.22+.7*fr;
 }`)
 q.fragmentShader='#define INNEN '+innen+'\n'+q.fragmentShader
 if(grob)q.fragmentShader='#define GROB\n'+q.fragmentShader;if(m.userData.steht)q.fragmentShader=q.fragmentShader.replace('#include <dithering_fragment>',RUHIG)}
-m.clone=()=>{let n=autoStoff(farbe,art,grob);n.color.copy(m.color);return n}// eigener Lack fürs Tuning, sonst ginge der Stoff verloren
-m.userData.glas=true;m.userData.fenster=()=>[1,2].map(i=>{let n=autoStoff(farbe,art,grob,i);n.color.copy(m.color);n.userData.lage.copy(m.userData.lage);return n})
+m.clone=()=>{let n=autoStoff(farbe,art,grob);n.color.copy(m.color);n.userData.weh.copy(m.userData.weh);return n}// eigener Lack fürs Tuning, sonst ginge der Stoff verloren
+m.userData.glas=true;m.userData.fenster=()=>[1,2].map(i=>{let n=autoStoff(farbe,art,grob,i);n.color.copy(m.color);n.userData.lage.copy(m.userData.lage);n.userData.weh.copy(m.userData.weh);return n})
 m.customProgramCacheKey=()=>'auto'+(grob?1:0)+(m.userData.steht?1:0)+innen;return m}
 
 // ---------- Fahrende Wagen ----------
@@ -106,12 +107,19 @@ l.w=L.uLicht.value.y>0?1:0}
 return m}
 
 // ---------- Parkende Wagen: Instanzen je Kachel ----------
-const FARBEN=[[.52,.53,.55],[.015,.016,.02],[.36,.02,.02],[.02,.06,.22],[.74,.74,.72],[.02,.13,.09],[.20,.21,.23],[.30,.24,.16],[.02,.18,.26]].map(c=>new T.Color(...c)),alle=new Set(),M=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),SK=new T.Vector3()
+const FARBEN=[[.52,.53,.55],[.015,.016,.02],[.36,.02,.02],[.02,.06,.22],[.74,.74,.72],[.02,.13,.09],[.20,.21,.23],[.30,.24,.16],[.02,.18,.26]].map(c=>new T.Color(...c)),SELTEN=new T.Color(.30,.012,.09),alle=new Set(),M=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),SK=new T.Vector3()
 let steht=null
 const stehStoff=(art,grob)=>{steht??=[];return steht[art*2+(grob?1:0)]??=(()=>{let s=autoStoff(0xffffff,art,grob);s.userData.steht=true;return s})()}
+/** Ein seltener Wagen unter 45 parkenden: tiefes Himbeerrot */
+export const parkSelten=u=>u*977%1<.022,parkFarbe=u=>parkSelten(u)?SELTEN:FARBEN[u*211%1*FARBEN.length|0]
+/** Geklaut: diese eine Instanz unsichtbar machen */
+export function parkWeg(e){if(!e?.m)return;e.m.setMatrixAt(e.i,M.makeScale(0,0,0));e.m.instanceMatrix.needsUpdate=true;e.m=null}
 export class Parkplatz{constructor(){this.l=[[],[],[]]}
 /** nick, roll = Neigung der Straße */
-setze(x,y,z,rot,zufall,nick=0,roll=0){this.l[zufall*97%1<.5?0:zufall*97%1<.72?1:2].push([x,y,z,rot,zufall,nick,roll])}
-bauen(par,mx,mz){let o={teile:[],mx,mz,fein:null};this.l.forEach((l,art)=>{if(!l.length)return;let m=new T.InstancedMesh(autoForm(art,false),stehStoff(art,true),l.length);l.forEach(([x,y,z,rot,u,ni,ro],i)=>{m.setMatrixAt(i,M.compose(P.set(x,y+.01,z),Q.setFromEuler(E.set(ni,rot,ro)),SK.set(1,.98+.05*(u*31%1),.97+.07*(u*53%1))));m.setColorAt(i,FARBEN[u*211%1*FARBEN.length|0])});m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;m.userData.city=true;m.userData.art=art;par.add(m);o.teile.push(m)});if(o.teile.length)alle.add(o);return o}}
+setze(x,y,z,rot,zufall,nick=0,roll=0){let art=zufall*97%1<.5?0:zufall*97%1<.72?1:2,e=[x,y,z,rot,zufall,nick,roll];e.art=art;this.l[art].push(e);return e}
+bauen(par,mx,mz){let o={teile:[],mx,mz,fein:null};this.l.forEach((l,art)=>{if(!l.length)return;let m=new T.InstancedMesh(autoForm(art,false),stehStoff(art,true),l.length);l.forEach((e,i)=>{let [x,y,z,rot,u,ni,ro]=e;e.m=m;e.i=i;m.setMatrixAt(i,M.compose(P.set(x,y+.01,z),Q.setFromEuler(E.set(ni,rot,ro)),SK.set(1,.98+.05*(u*31%1),.97+.07*(u*53%1))));m.setColorAt(i,parkFarbe(u))});m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;m.userData.city=true;m.userData.art=art;par.add(m);o.teile.push(m)});if(o.teile.length)alle.add(o);return o}}
 export function raeumen(o){if(!o)return;alle.delete(o);for(let m of o.teile){m.removeFromParent();m.dispose()}}
 export function parkStufe(kam,grob){for(let o of alle){let f=!grob&&Math.hypot(Math.max(0,Math.abs(kam.x-o.mx)-96),Math.max(0,Math.abs(kam.z-o.mz)-96))<45;if(f!==o.fein){o.fein=f;for(let m of o.teile){m.geometry=autoForm(m.userData.art,f);m.material=stehStoff(m.userData.art,!f)}}}}
+/** Je Wagenstoff ein winziges Netz, damit alle Fassungen beim Laden übersetzt werden und nicht beim ersten Einsteigen. Stoffe behalten! */
+export function autoProben(){let l=[];for(let grob of [false,true]){for(let innen of [0,1,2])l.push(new T.Mesh(autoForm(0,!grob),autoStoff(0xffffff,0,grob,innen)));l.push(new T.InstancedMesh(autoForm(0,!grob),stehStoff(0,grob),1))}
+for(let m of l){m.scale.setScalar(.001);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;if(m.isInstancedMesh){m.setMatrixAt(0,M.identity());m.setColorAt(0,FARBEN[0])}}return l}

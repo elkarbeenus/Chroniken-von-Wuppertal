@@ -24,7 +24,9 @@ else if(t==='rede'||t==='chillen'){let p=t==='rede'?R.npc?.p:R.p?.[0];if(p){hin(
 else if(t==='sammeln'||t==='schalter'){let e=R.dinge.find(e=>!e.weg);if(e){hin(e.x+(t==='schalter'?1:0),e.z,e.y);G.keys.KeyE=t==='schalter'?1:0}}
 else if(t==='kampf'||t==='halte'){if(!R.los){if(!s.raum&&s.ort){let o=G.stelle(s.ort);hin(o.x,o.z)}}else{for(let e of [...R.foes])if(e.live&&Math.random()<.25){e.wach=true;e.hp=1;globalThis.WESTEND_TREFFER(e)}if(t==='halte'){let o=G.stelle(s.ort);if(d(P,o)>8)hin(o.x,o.z)}}}
 else if(t==='folge'){let p=R.ort;if(!R.los){let o=G.stelle(s.von);if(P.mode!=='foot')hin(o.x,o.z);P.x=(p||o).x+(p?15:0);P.z=(p||o).z}else if(p){let a=p.angle+Math.PI,w=s.fahrzeug?35:20;P.x=p.x+Math.sin(a)*w;P.z=p.z-Math.cos(a)*w}P.y=W.ground(P.x,P.z)}
-else if(t==='flucht'){if(R.los){P.hot=Math.min(P.hot,.2)}}
+else if(t==='klau'){let c=z;if(c){hin(c.x+1.5,c.z);G.tap.KeyE=1}}
+else if(t==='jagd'||t==='abgeben'||t==='tanken'){if(P.mode!=='car'){if(z){hin(z.x+1.5,z.z);G.tap.KeyE=1}if(P.mode!=='car'&&sim>3&&!s.beute&&t!=='abgeben')G.rufAuto(true),G.einsteigen(G.getaway)}else if(t==='jagd'&&!R.los){let c=P.car;c.x+=Math.sin(c.angle)*2;c.z-=Math.cos(c.angle)*2;P.x=c.x;P.z=c.z}else if(z&&(t!=='jagd'||sim>8)){let c=P.car;c.x=P.x=z.x+(t==='jagd'&&(sim*10|0)%2?60:0);c.z=P.z=z.z;c.speed=0;c.y=P.y=W.ground(z.x,z.z);if(t==='abgeben')G.tap.KeyE=1;else G.keys.KeyE=1}}
+else if(t==='flucht'){if(R.los&&sim>1&&!R.weit){R.weit=1;let o=W.safe(P.x+400,P.z+150);hin(o.x,o.z)}}
 else if(t==='rennen'){let p=R.p[R.nr];if(R.art==='flug'){if(P.mode!=='air')G.lift(p.x,p.hoch,p.z);P.x=p.x;P.y=p.hoch;P.z=p.z}else if(P.mode!=='car'){if(R.auto&&G.Q){let a=R.p[0];G.stellWagen(a)}}else{P.car.x=P.x=p.x;P.car.z=P.z=p.z;P.car.y=P.y=W.ground(p.x,p.z)}}
 G.simulate(.1);sim+=.1;ges+=.1;G.keys.KeyE=0
 let grenze=t==='halte'?s.sek*1.6+20:t==='folge'?R.L?R.L/R.v+60:400:t==='flucht'?80:40

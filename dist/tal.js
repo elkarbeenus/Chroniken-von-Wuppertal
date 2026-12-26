@@ -3,8 +3,12 @@
 import {stadtStoff,bodenStoff,wasserStoff,ruhig} from './stoffe.js'
 import {lampenKachel} from './licht.js'
 import {Pflanzung,rodung} from './pflanzen.js'
-import {Parkplatz,raeumen} from './autos.js'
+import {Parkplatz,raeumen,parkWeg as wagenWeg} from './autos.js'
 import hausfront from './hausfront.js'
+import {buche} from './messer.js'
+import {Becken,beckenVorrat} from './becken.js'
+import {malwerkStart,malwerkFrei,malwerkVoll,malwerkOffen,malauftrag,malabbruch,malhochladen,karteBauen} from './malwerk.js'
+import hofbau from './hofbau.js'
 import {T,scene,renderer,texture,mat,flat,mesh,group,box,cyl,rod,plane,bake,clamp,PI,TAU,sin,cos} from './world.js'
 export const MINX=-7104,MINZ=-3552,WX=15360,WZ=16128,SIZE=192
 const STEP=6,NX=WX/STEP+1,NZ=WZ/STEP+1,TX=WX/SIZE,TZ=WZ/SIZE,TN=TX*TZ,CELL=24,CX=WX/CELL
@@ -52,7 +56,7 @@ if(SH)for(let i=0;i<D.length;i++)if(SH[SB+i])D[i]+=SH[SB+i]/100
 // ---------- Raster ----------
 function put(map,o,x0,z0,x1,z1){for(let i=Math.floor((x0-MINX)/CELL);i<=Math.floor((x1-MINX)/CELL);i++)for(let j=Math.floor((z0-MINZ)/CELL);j<=Math.floor((z1-MINZ)/CELL);j++){let id=i+j*CX,l=map.get(id);l?l.push(o):map.set(id,[o])}}
 const tid=(x,z)=>clamp(Math.floor((x-MINX)/SIZE),0,TX-1)+TX*clamp(Math.floor((z-MINZ)/SIZE),0,TZ-1)
-const tiles=Array.from({length:TN},(_,k)=>({k,x:MINX+k%TX*SIZE,z:MINZ+Math.floor(k/TX)*SIZE,rs:[],as:[],ts:[],ps:[],ds:[],hs:null,cells:null,ready:false,land:null,lod:0,near:null,res:0,walls:null,wood:null,props:null,obst:[]}))
+const tiles=Array.from({length:TN},(_,k)=>({k,x:MINX+k%TX*SIZE,z:MINZ+Math.floor(k/TX)*SIZE,rs:[],as:[],ts:[],ps:[],ds:[],hs:null,cells:null,ready:false,land:null,lod:0,near:null,res:0,malt:0,walls:null,wood:null,props:null,obst:[]}))
 const spread=(x0,z0,x1,z1,f)=>{let a=clamp(Math.floor((x0-MINX)/SIZE),0,TX-1),b=clamp(Math.floor((x1-MINX)/SIZE),0,TX-1),c=clamp(Math.floor((z0-MINZ)/SIZE),0,TZ-1),d=clamp(Math.floor((z1-MINZ)/SIZE),0,TZ-1);for(let j=c;j<=d;j++)for(let i=a;i<=b;i++)f(tiles[i+j*TX])}
 // ---------- Straßen ----------
 // Arten: 0 Weg, 1 Wohnstraße, 2 Hauptstraße, 3 Autobahn, 4 Treppe, 5 Bahnbrücke
@@ -74,15 +78,15 @@ prep(x,z);let best=null,d=1e9;for(let s of tiles[tid(x,z)].cells.get(cid(x,z))||
 return best&&{s:best,r:best.r,d}}
 /** Kürzester Fahrweg im Straßennetz (A*). Liefert {pts,length} oder null. */
 const gs=new Float32Array(nodeUse.length),gp=new Int32Array(nodeUse.length),gm=new Uint32Array(nodeUse.length);let gen=0
-export function route(a,b){
+export function route(a,b,gegen=false){// null = nur erlaubte Richtungen, gegen: Einbahnstraßen notfalls falsch herum, sonst führt aus Sackgassen wie am Hauptbahnhof kein Weg
 let snap=p=>{let m=0,d=1e9;for(let i=0;i<nodePos.length;i++){let q=nodePos[i],n=Math.abs(q[0]-p.x)+Math.abs(q[1]-p.z);if(n<d){d=n;m=i}}return m}
 let s=snap(a),e=snap(b),E=nodePos[e],h=i=>hyp(nodePos[i][0]-E[0],nodePos[i][1]-E[1]),heap=[[h(s),s]];gen+=2;gs[s]=0;gp[s]=-1;gm[s]=gen
 let push=o=>{let i=heap.push(o)-1;while(i){let j=i-1>>1;if(heap[j][0]<=o[0])break;heap[i]=heap[j];i=j}heap[i]=o}
 let pop=()=>{let top=heap[0],o=heap.pop(),n=heap.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=o[0])break;heap[i]=heap[c];i=c}heap[i]=o}return top}
 while(heap.length){let q=pop()[1];if(gm[q]===gen+1)continue;gm[q]=gen+1
-if(q===e){let pts=[],l=gs[e];while(q>=0){pts.push(nodePos[q]);q=gp[q]}return {pts:pts.reverse(),length:l}}
-for(let [r,i] of nodeUse[q])for(let d of [1,-1]){let m=r.n[i+d];if(m===undefined||r.one&&r.one!==d||gm[m]===gen+1)continue;let l=gs[q]+hyp(nodePos[m][0]-nodePos[q][0],nodePos[m][1]-nodePos[q][1])*(r.kind===3?.75:r.kind===2?.92:1.1);if(gm[m]!==gen||l<gs[m]){gm[m]=gen;gs[m]=l;gp[m]=q;push([l+h(m)*.75,m])}}}
-return null}
+if(q===e){let pts=[],l=gs[e];while(q>=0){pts.push(nodePos[q]);q=gp[q]}if(gegen){l=0;for(let i=1;i<pts.length;i++)l+=hyp(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])}return {pts:pts.reverse(),length:l}}
+for(let [r,i] of nodeUse[q])for(let d of [1,-1]){let m=r.n[i+d];if(m===undefined||r.one&&r.one!==d&&!gegen||gm[m]===gen+1)continue;let l=gs[q]+hyp(nodePos[m][0]-nodePos[q][0],nodePos[m][1]-nodePos[q][1])*(r.kind===3?.75:r.kind===2?.92:1.1)*(r.one&&r.one!==d?12:1);if(gm[m]!==gen||l<gs[m]){gm[m]=gen;gs[m]=l;gp[m]=q;push([l+h(m)*.75,m])}}}
+return gegen===false?route(a,b,true):null}
 const crosses=(a,b,c,d)=>{let f=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return f(a,b,c)*f(a,b,d)<0&&f(c,d,a)*f(c,d,b)<0}
 
 // ---------- Brücken und Treppen: begehbare Platten über dem Gelände ----------
@@ -111,35 +115,40 @@ export function roofDeck(x,z,y){let h=1e9;for(let s of decks.get(cid(x,z))||none
 
 // ---------- Häuser: werden je Kachel erst bei Bedarf aus haus.gz gelesen ----------
 const hash=new Map(),GATE=4.6
+// Tankstellen, Werkstätten, Waschstraßen: siehe hofbau.js
+export const hof=hofbau({height,cid,put,contains:(b,x,z)=>contains(b,x,z)})
 export let gateCount=0
 const count=TN&&hidx[TN]
-function readHouses(t){
+// Lesen geht in Scheiben (lesen/lese) oder, wenn sofort jemand die Häuser braucht, in einem Zug (readHouses). t.da = fertig
+function readHouses(t){if(t.da||t.liest)return;let g=t.lese??=lesen(t);t.liest=true;while(!g.next().done);t.liest=false;t.da=true;t.lese=null}
+function* lese(t){while(!t.da){let g=t.lese??=lesen(t);t.liest=true;let e=g.next();t.liest=false;if(e.done){t.da=true;t.lese=null}yield}}
+function* lesen(t){let zahl=0
 t.hs=[];t.cells=new Map();let o=hidx[t.k],end=hidx[t.k+1],ox=t.x-1000,oz=t.z-1000
-while(o<end){let len=HD[o],n=HD[o+7],p=[],q=o+8;for(let i=0;i<n;i++,q+=2)p.push([HD[q]/20+ox,HD[q+1]/20+oz])
+while(o<end){if(++zahl%60===0)yield;let len=HD[o],n=HD[o+7],p=[],q=o+8;for(let i=0;i<n;i++,q+=2)p.push([HD[q]/20+ox,HD[q+1]/20+oz])
 let area=0;p.forEach((a,i)=>{let b=p[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1]});if(area<0)p.reverse()
 let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let [x,z] of p){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
 let b={s:HD[o+1],shop:HD[o+2],hi:HD[o+3]/20-100,lo:HD[o+4]/20-100,top:HD[o+5]/20-100,eave:HD[o+6]/20-100,p,x0,x1,z0,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,area:Math.abs(area)/2,at:q,ox,oz,roofs:null,id:o}
 b.h=b.top-b.hi;if(b.s===4&&(b.h<17||b.area<260)&&b.area<4000){let q=(b.x0*7+b.z0*3|0)&7;b.s=b.h>8?[0,3,1,3,0,1,3,4][q]:b.area>500?6:[3,2,1,3,6,3,1,2][q]}t.hs.push(b);put(hash,b,x0-2,z0-2,x1+2,z1+2);o+=len}
-for(let r of t.rs)for(let i=1;i<r.pts.length;i++){let [ax,az]=r.pts[i-1],[bx,bz]=r.pts[i],m=r.w/2+2;if(Math.max(ax,bx)+m<t.x||Math.min(ax,bx)-m>t.x+SIZE||Math.max(az,bz)+m<t.z||Math.min(az,bz)-m>t.z+SIZE)continue
+yield;for(let r of t.rs)for(let i=1;i<r.pts.length;i++){let [ax,az]=r.pts[i-1],[bx,bz]=r.pts[i],m=r.w/2+2;if(Math.max(ax,bx)+m<t.x||Math.min(ax,bx)-m>t.x+SIZE||Math.max(az,bz)+m<t.z||Math.min(az,bz)-m>t.z+SIZE)continue
 put(t.cells,{r,ax,az,bx,bz},Math.max(t.x,Math.min(ax,bx)-m),Math.max(t.z,Math.min(az,bz)-m),Math.min(t.x+SIZE-.01,Math.max(ax,bx)+m),Math.min(t.z+SIZE-.01,Math.max(az,bz)+m))}
-gates(t);bahnfrei(t)}
+yield;yield* gates(t);yield;yield* bahnfrei(t)}
 // Tordurchfahrten: Wo eine Fahrbahn oder ein Durchgang durch eine Hauswand führt, bekommt sie eine Öffnung.
 // Nichts, was man als Haus erkennt: flacher als 1,2 m über dem Gelände, winzig oder zweimal an derselben Stelle
 function rest(b){let g=0;for(let [x,z] of b.p)g+=height(x,z);if(b.area<3||b.top-g/b.p.length<1.2)return true
 for(let q of hash.get(cid(b.cx,b.cz))||none)if(q!==b&&(q.top>b.top||q.top===b.top&&q.id<b.id)&&Math.abs(q.x0-b.x0)+Math.abs(q.x1-b.x1)+Math.abs(q.z0-b.z0)+Math.abs(q.z1-b.z1)<1.2)return true;return false}
-function quer(t){// Bauteile, die auf einer Autobahn oder Brückenfahrbahn stehen, gehören nicht in den Weg
-let weg=new Set();for(let b of t.hs){let klein=b.h<5&&b.area<700;if(rest(b)){weg.add(b);continue}if(b.area>2500)continue;let near=new Set();for(let x=b.x0;x<b.x1+CELL;x+=CELL)for(let z=b.z0;z<b.z1+CELL;z+=CELL)for(let s of t.cells.get(cid(Math.min(x,b.x1),Math.min(z,b.z1)))||none)if(s.r.kind<4&&s.r.kind>0&&(klein&&!s.r.gang||(s.r.gang?b.h<5&&!s.r.bridge:s.r.kind===3||s.r.bridge)))near.add(s)
+function* quer(t){let zahl=0;// Bauteile, die auf einer Autobahn oder Brückenfahrbahn stehen, gehören nicht in den Weg
+let weg=new Set();for(let b of t.hs){if(++zahl%30===0)yield;let klein=b.h<5&&b.area<700;if(rest(b)||hof.hausWeg(b)){weg.add(b);continue}if(b.area>2500)continue;let near=new Set();for(let x=b.x0;x<b.x1+CELL;x+=CELL)for(let z=b.z0;z<b.z1+CELL;z+=CELL)for(let s of t.cells.get(cid(Math.min(x,b.x1),Math.min(z,b.z1)))||none)if(s.r.kind<4&&s.r.kind>0&&(klein&&!s.r.gang||(s.r.gang?b.h<5&&!s.r.bridge:s.r.kind===3||s.r.bridge)))near.add(s)
 aussen:for(let s of near){let l=hyp(s.bx-s.ax,s.bz-s.az)||1,ux=(s.bx-s.ax)/l,uz=(s.bz-s.az)/l,w=s.r.w/2-.6;for(let d=0;d<=l;d+=2.5)for(let o of [0,-w,w]){let x=s.ax+ux*d-uz*o,z=s.az+uz*d+ux*o;if(!contains(b,x,z))continue;let y=level(s.r,x,z);if(b.top>y+.3&&b.lo<y+4.5){weg.add(b);break aussen}}}}
 if(!weg.size)return;t.hs=t.hs.filter(b=>!weg.has(b));for(let b of weg)for(let x=b.x0-2;x<b.x1+2+CELL;x+=CELL)for(let z=b.z0-2;z<b.z1+2+CELL;z+=CELL){let l=hash.get(cid(Math.min(x,b.x1+2),Math.min(z,b.z1+2))),i=l?l.indexOf(b):-1;if(i>=0)l.splice(i,1)}}
-function gates(t){quer(t);for(let b of t.hs){if(b.h<5&&b.area<700||b.h<2.5||b.s===6&&b.h<6&&b.area<700)continue
+function* gates(t){yield* quer(t);yield;let zahl=0;for(let b of t.hs){if(++zahl%30===0)yield;if(b.h<5&&b.area<700||b.h<2.5||b.s===6&&b.h<6&&b.area<700)continue
 let near=new Set();for(let x=b.x0;x<b.x1+CELL;x+=CELL)for(let z=b.z0;z<b.z1+CELL;z+=CELL)for(let s of t.cells.get(cid(Math.min(x,b.x1),Math.min(z,b.z1)))||none)if((s.r.gang||s.r.kind===1||s.r.kind===2||s.r.kind===0&&s.r.w>3.3)&&!s.r.bridge)near.add(s)
 for(let s of near)b.p.forEach((a,i)=>{let c=b.p[(i+1)%b.p.length];if(!crosses(a,c,[s.ax,s.az],[s.bx,s.bz]))return
 let ex=c[0]-a[0],ez=c[1]-a[1],l=hyp(ex,ez),sx=s.bx-s.ax,sz=s.bz-s.az,k=ex*sz-ez*sx,u=((s.ax-a[0])*sz-(s.az-a[1])*sx)/k,slant=Math.max(.35,Math.abs(k)/(l*hyp(sx,sz))),w=(Math.min(s.r.w,7)/2+.7)/slant
 b.gate??=[];if(!b.gate.length)gateCount++;b.gate.push({s,x:a[0]+ex*u,z:a[1]+ez*u,ux:ex/l,uz:ez/l,w})})
 if(b.gate){b.lanes=[...new Set(b.gate.map(g=>g.s))];for(let g of [...b.lanes])for(let z of [0,1]){let x=z?g.bx:g.ax,y=z?g.bz:g.az;for(let q of t.cells.get(cid(x,y))||none)if(q.r.kind<3&&(q.ax===x&&q.az===y||q.bx===x&&q.bz===y)&&!b.lanes.includes(q))b.lanes.push(q)}}}}
 /** Stellt sicher, dass Häuser und Wege rund um einen Punkt gelesen sind. */
-function* prepS(t){if(t.ready)return;let i=t.k%TX,j=Math.floor(t.k/TX);for(let b=Math.max(0,j-1);b<=Math.min(TZ-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(TX-1,i+1);a++){let q=tiles[a+b*TX];if(!q.hs){readHouses(q);yield}}t.ready=true}
-export function prep(x,z){let t=tiles[tid(x,z)];if(t.ready)return;let i=t.k%TX,j=Math.floor(t.k/TX);for(let b=Math.max(0,j-1);b<=Math.min(TZ-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(TX-1,i+1);a++){let q=tiles[a+b*TX];if(!q.hs)readHouses(q)}t.ready=true}
+function* prepS(t){if(t.ready)return;let i=t.k%TX,j=Math.floor(t.k/TX);for(let b=Math.max(0,j-1);b<=Math.min(TZ-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(TX-1,i+1);a++){let q=tiles[a+b*TX];if(!q.da)yield* lese(q)}t.ready=true}
+export function prep(x,z){let t=tiles[tid(x,z)];if(t.ready)return;let i=t.k%TX,j=Math.floor(t.k/TX);for(let b=Math.max(0,j-1);b<=Math.min(TZ-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(TX-1,i+1);a++){let q=tiles[a+b*TX];if(!q.da)readHouses(q)}t.ready=true}
 function polys(b,f){// f(art,punkte): 0 Wand, 1 Dach
 let q=b.at;for(let k=0;k<2;k++){let n=HD[q++];for(let i=0;i<n;i++){let m=HD[q++],p=[];for(let j=0;j<m;j++,q+=3)p.push([HD[q]/20+b.ox,HD[q+2]/20-100,HD[q+1]/20+b.oz]);f(k,p)}}}
 function newell(p){let a=0,b=0,c=0;for(let i=0;i<p.length;i++){let u=p[i],v=p[(i+1)%p.length];a+=(u[1]-v[1])*(u[2]+v[2]);b+=(u[2]-v[2])*(u[0]+v[0]);c+=(u[0]-v[0])*(u[1]+v[1])}let l=hyp(a,b,c)||1;return [a/l,b/l,c/l]}
@@ -151,7 +160,7 @@ let y=-1e9;for(let f of b.roofs)if(contains(f,x,z))y=Math.max(y,f.o[1]-(f.n[0]*(
 export function houseAt(x,z,y){prep(x,z);let best=null;for(let b of hash.get(cid(x,z))||none)if(contains(b,x,z)){if(b.gate&&(y===undefined||y<height(x,z)+GATE)&&lane(b,x,z).d<=.2)continue;if(!best||b.top>best.top)best=b}return best}
 export const haeuserBei=(x,z)=>{prep(x,z);return hash.get(cid(x,z))||none},imHaus=(b,x,z)=>contains(b,x,z)
 // Haustüren, Läden, Garagentore: siehe hausfront.js
-export const {plan,vorTuer,ladenTuer,raumTuer,HOCH}=hausfront({height,riverAt,deckAt,prep,polys,newell,contains,segDist,haeuser:(x,z)=>hash.get(cid(x,z))||none,wege:(x,z)=>tiles[tid(x,z)].cells?.get(cid(x,z))||none,plaetze:(x,z)=>tiles[tid(x,z)].as.some(a=>a.k===1&&contains(a,x,z))})
+export const {plan,waende,inWand,vorTuer,ladenTuer,raumTuer,HOCH}=hausfront({height,riverAt,deckAt,prep,polys,newell,contains,segDist,hof,haeuser:(x,z)=>hash.get(cid(x,z))||none,wege:(x,z)=>tiles[tid(x,z)].cells?.get(cid(x,z))||none,plaetze:(x,z)=>tiles[tid(x,z)].as.some(a=>a.k===1&&contains(a,x,z))})
 /** Höhe des Bodens unter einem Punkt; Dächer zählen, wenn man darüber ist. */
 export function floor(x,z,y){let g=ground(x,z,y+1);prep(x,z);for(let b of hash.get(cid(x,z))||none)if(y>=b.eave-1.5&&contains(b,x,z)){let t=roofY(b,x,z);if(y>=t-1&&t>g)g=t}return g}
 /** Drückt einen Kreis aus Häusern heraus. */
@@ -243,10 +252,10 @@ c.strokeStyle='#5fe3d0';c.lineWidth=Math.max(4,s*2);path(c,K.rail);c.stroke()}
 let lokal={x:1e9,z:1e9,c:null},kommt=null
 const leer=()=>Object.assign(document.createElement('canvas'),{width:1536,height:1536})
 function* umgebung(l){let {x,z}=l,c=l.c.getContext('2d');c.setTransform(1,0,0,1,768-x,768-z);c.fillStyle='#28352f';c.fillRect(x-768,z-768,1536,1536)
-let rs=new Set(),as=new Set(),hs=[],ts=[];spread(x-768,z-768,x+768,z+768,t=>ts.push(t));for(let t of ts){if(!t.hs){readHouses(t);yield}t.rs.forEach(r=>rs.add(r));t.as.forEach(a=>as.add(a));for(let b of t.hs)if(b.area>40)hs.push(b)}yield;yield* kartieren(c,rs,as,hs,1,K.rivers)}
-export function localMap(x,z){let d=hyp(x-lokal.x,z-lokal.z);if(d<150)return lokal
-if(!kommt||hyp(x-kommt.x,z-kommt.z)>400){kommt={x,z,c:lokal.alt||leer()};kommt.g=umgebung(kommt)}
-let t=now(),e;do e=kommt.g.next();while(!e.done&&(d>620||now()-t<1.5));if(e.done){kommt.alt=lokal.c;lokal=kommt;kommt=null}return lokal}
+let rs=new Set(),as=new Set(),hs=[],ts=[];spread(x-768,z-768,x+768,z+768,t=>ts.push(t));for(let t of ts){if(!t.da)yield* lese(t);t.rs.forEach(r=>rs.add(r));t.as.forEach(a=>as.add(a));for(let b of t.hs)if(b.area>40)hs.push(b)}yield;yield* kartieren(c,rs,as,hs,1,K.rivers)}
+export function localMap(x,z){let dx=x-lokal.x,dz=z-lokal.z,d=hyp(dx,dz);if(d<250)return lokal
+if(!kommt||hyp(x-kommt.x,z-kommt.z)>700){let f=d<1200?200/d:0;kommt={x:x+dx*f,z:z+dz*f,c:kommt?.c||lokal.alt||leer()};kommt.g=umgebung(kommt)}// Mitte etwas voraus in Fahrtrichtung
+let t=now(),e;do e=kommt.g.next();while(!e.done&&(!lokal.c||now()-t<1));if(e.done){kommt.alt=lokal.c;lokal=kommt;kommt=null}buche('Laden · Radarkarte',t);return lokal}
 
 // ---------- Materialien ----------
 let city
@@ -261,13 +270,14 @@ v(x,y,z,n,u,v,c,l,f=1){let b=this.b,i=b.n++,j=i*4;b.p[i*3]=x;b.p[i*3+1]=y;b.p[i*
 t(a,b,c){let q=this.b;q.i[q.k++]=a;q.i[q.k++]=b;q.i[q.k++]=c}
 quad(a,b,c,d,col,l=14,uv=null){this.need(4,6);let n=norm3(a,b,c),q=[a,b,c,d].map((p,i)=>this.v(p[0],p[1],p[2],n,uv?uv[i*2]:.1,uv?uv[i*2+1]:.1,col,l));this.t(q[0],q[1],q[2]);this.t(q[0],q[2],q[3])}
 both(a,b,c,d,col){this.quad(a,b,c,d,col);this.quad(d,c,b,a,col)}
-stamp(g,x,y,z,rot=0,s=1,sy=s,tint=null,sz=s,L=14){let p=g.attributes.position.array,n=g.attributes.normal.array,c=g.attributes.color?.array,o=this.b.n,C=cos(rot),S=sin(rot),w=[1,1,1];this.need(p.length/3,g.index.count)
-for(let k=0;k<p.length;k+=3){let a=p[k]*s,b=p[k+2]*sz;if(c){w[0]=c[k];w[1]=c[k+1];w[2]=c[k+2];if(tint&&w[0]>.9&&w[1]<.1)w=[...tint]}this.v(x+a*C+b*S,y+p[k+1]*sy,z+b*C-a*S,[n[k]*C+n[k+2]*S,n[k+1],n[k+2]*C-n[k]*S],.1,.1,w,L)}
+stamp(g,x,y,z,rot=0,s=1,sy=s,tint=null,sz=s,L=14){let p=g.attributes.position.array,n=g.attributes.normal.array,c=g.attributes.color?.array,o=this.b.n,C=cos(rot),S=sin(rot);this.need(p.length/3,g.index.count);WS[0]=WS[1]=WS[2]=1
+for(let k=0;k<p.length;k+=3){let a=p[k]*s,b=p[k+2]*sz;if(c){let e=tint&&c[k]>.9&&c[k+1]<.1?tint:null;WS[0]=e?e[0]:c[k];WS[1]=e?e[1]:c[k+1];WS[2]=e?e[2]:c[k+2]}NS[0]=n[k]*C+n[k+2]*S;NS[1]=n[k+1];NS[2]=n[k+2]*C-n[k]*S;this.v(x+a*C+b*S,y+p[k+1]*sy,z+b*C-a*S,NS,.1,.1,WS,L)}
 let q=this.b,I=g.index.array;for(let k=0;k<I.length;k++)q.i[q.k++]=I[k]+o}
-build(par,m){let b=this.b,g=null,o=null;if(b.k){g=new T.BufferGeometry();let A=(k,a,w,z)=>g.setAttribute(k,new T.BufferAttribute(a.slice(0,b.n*w),w,z));A('position',b.p,3);A('normal',b.q,4,true);A('uv',b.u,2);A('color',b.c,4,true);A('lage',b.l,4);g.attributes.color.itemSize=4
-let c=new Uint8Array(b.n*4);c.set(b.c.subarray(0,b.n*4));g.setAttribute('color',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(c,4),3,0,true))
-g.setIndex(new T.BufferAttribute(b.n<65536?new Uint16Array(b.i.subarray(0,b.k)):b.i.slice(0,b.k),1));o=mesh(par,g,m,0,0,0);o.userData.city=true;o.matrixAutoUpdate=false;o.updateMatrix()}
+/** Legt alles in den gemeinsamen Speicher (Generator, liefert den Eintrag) */
+*lege(bk){let b=this.b,o=null,p=b.p;if(b.k){let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;for(let i=0,e=b.n*3;i<e;i+=3){let x=p[i],y=p[i+1],z=p[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}
+o=yield* bk.lege(b.n,b.k,(a,e,F,U,I)=>{let {p,q,u,c,l}=b;for(let i=a,f=0;i<e;i++,f+=8){let j=i*4,k=i*3,w=f*4+20;F[f]=p[k];F[f+1]=p[k+1];F[f+2]=p[k+2];F[f+3]=u[i*2];F[f+4]=u[i*2+1];I[w]=q[j];I[w+1]=q[j+1];I[w+2]=q[j+2];I[w+3]=0;U[w+4]=c[j];U[w+5]=c[j+1];U[w+6]=c[j+2];U[w+7]=255;U[w+8]=l[j];U[w+9]=U[w+10]=U[w+11]=0}},b.i,x0,y0,z0,x1,y1,z1)}
 lager.push(b);this.b=null;return o}}
+const WS=[1,1,1],NS=[0,0,0]
 const norm3=(a,b,c)=>{let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2],n=[y*w-z*v,z*u-x*w,x*v-y*u],l=hyp(...n)||1;return n.map(q=>q/l)}
 const roofCols=[[.42,.2,.15],[.33,.19,.16],[.2,.21,.25],[.25,.25,.28],[.5,.26,.18]],tints=[[1,.97,.9],[.93,.82,.68],[.98,.9,.75],[.8,.86,.86],[1,.86,.76],[.88,.93,.82],[.96,.96,1]]
 function clip(p,axis,val,more){let out=[];for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length],x=more?a[axis]-val:val-a[axis],y=more?b[axis]-val:val-b[axis];if(x>=0)out.push(a);if(x>=0!==y>=0){let t=x/(x-y);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return out}
@@ -297,7 +307,8 @@ B.v(bx+ux*s,y,bz+uz*s,n,u,v,art===1?[1,1,1]:art===3?[.6,.58,.55]:tint,L,art!==1&
 for(let [a,c,d] of tris(q))turn(q[a],q[c],q[d])>0?B.t(i0+a,i0+c,i0+d):B.t(i0+a,i0+d,i0+c)}
 let stanz=(a,e,lo,hi,art,w)=>{list=list.flatMap(q=>{let m=clip(clip(q,0,a,true),0,e,false);emit(clip(clip(m,1,lo,true),1,hi,false),art,w);return [clip(q,0,a,false),clip(q,0,e,true),clip(m,1,lo,false),clip(m,1,hi,true)].filter(q=>q.length>2)})}
 if(low&&!k){for(let w of pl.laeden)if(w.w===nr){stanz(w.a,w.e,w.y,w.y+3.5,1,w);stanz(w.a,w.e,-1e9,w.y,3);let y=zeile(w.y+3.5);if(y>w.y+3.5)stanz(w.a,w.e,w.y+3.5,y,2)}
-let d=pl.tuer;if(d&&!d.laden&&d.w===nr)stanz(d.s-d.breit/2,d.s+d.breit/2,-1e9,zeile(d.y+HOCH-.15),2)}
+let d=pl.tuer;if(d&&!d.laden&&d.w===nr)stanz(d.s-d.breit/2,d.s+d.breit/2,-1e9,zeile(d.y+HOCH-.15),2)
+let w=pl.rolltor;if(w&&w.w===nr)stanz(w.s-2.75,w.s+2.75,-1e9,zeile(w.y+4.85),2)}
 for(let q of list){if(low&&!plain&&unten>gu+(b.s===6?.1:.5)){emit(clip(q,1,unten,true),0);emit(clip(q,1,unten,false),3)}else emit(q,0)}
 return}
 let P=p.map(q=>[q[0],q[2]]),f=n[1]>.985,h=hyp(n[0],n[2])||1,ux=n[2]/h,uz=-n[0]/h,i0=B.b.n;B.need(p.length,p.length*3)
@@ -306,11 +317,11 @@ for(let [a,c,d] of tris(P))turn(P[a],P[c],P[d])<0?B.t(i0+a,i0+c,i0+d):B.t(i0+a,i
 if(!f&&n[1]<.95){let a=0;P.forEach((q,i)=>{let r=P[(i+1)%P.length];a+=q[0]*r[1]-r[0]*q[1]});a=Math.abs(a)/2;if(a>ba){ba=a;best=[P.reduce((s,q)=>s+q[0],0)/P.length,P.reduce((s,q)=>s+q[1],0)/P.length]}}})
 if(best&&b.h>6&&b.s<7&&b.s!==6&&contains(b,...best)){let y=roofY(b,...best);B.stamp(cube,best[0],y+.5,best[1],j%3,.75,2.2,[.4,.2,.16])}
 if(b.area>420&&b.s>=4&&b.s<6)for(let k=0;k<Math.min(5,b.area/400);k++){let x=b.x0+rnd()*(b.x1-b.x0),z=b.z0+rnd()*(b.z1-b.z0);if(contains(b,x,z))B.stamp(cube,x,roofY(b,x,z)+.7,z,0,1.6+rnd()*2.4,1.6,[.55,.57,.6])}}
-let cube,stufe,haustuer,trees=[],lampG,lampGlow,carG,blob,moebel={}
+let cube,rohr,stufe,haustuer,trees=[],lampG,lampGlow,carG,blob,moebel={}
 function colored(g,col){g=g.index?g:(()=>{let i=[];for(let k=0;k<g.attributes.position.count;k++)i.push(k);g.setIndex(i);return g})();let a=[];for(let k=0;k<g.attributes.position.count;k++)a.push(...col);g.setAttribute('color',new T.Float32BufferAttribute(a,3));return g}
 function template(fill){let g=group(scene);fill(g);bake(g);scene.remove(g);return g.children.map(o=>o.geometry)}
 function templates(){
-cube=colored(new T.BoxGeometry(),[1,0,0])
+cube=colored(new T.BoxGeometry(),[1,0,0]);rohr=colored(new T.CylinderGeometry(1,1,1,12),[1,0,0])
 let ohne=g=>{let n=g.attributes.normal,a=[...g.index.array],o=[];for(let i=0;i<a.length;i+=3)if(n.getZ(a[i])<.9&&n.getY(a[i])>-.9)o.push(a[i],a[i+1],a[i+2]);g.setIndex(o);return g}// Rück- und Unterseiten, die man nie sieht
 stufe=ohne(cube.clone())
 haustuer=template(g=>{let r=0xd8d0c0;for(let s of [-1,1])box(g,r,s*.61,1.31,-.05,.14,2.62,.12);box(g,r,0,2.6,-.06,1.42,.16,.16);box(g,r,0,2.1,-.04,1.1,.08,.1);let v=(c,x,y,z,w,h)=>{plane(g,c,x,y,z,w,h).rotation.y=PI};// flache Teile nur von vorn, das spart Dreiecke
@@ -337,28 +348,39 @@ function oval2(g){mesh(g,new T.IcosahedronGeometry(.34,1),0x4f6b5c,0,3.05,0)}
 // ---------- Kacheln ----------
 const parked=new Map()
 export const parkedNear=(x,z)=>parked.get(cid(x,z))||none
+/** Geparkten Wagen wegnehmen (klauen.js) */
+export const parkWeg=o=>{let k=cid(o.x,o.z);parked.set(k,(parked.get(k)||[]).filter(q=>q!==o));wagenWeg(o.wa)}
 let farMat
+let bLand,bStadt,bWald,bLicht// gemeinsame Speicher, siehe becken.js
+const LP=new Float32Array(4200),LN=new Float32Array(4200),LU=new Float32Array(2800),LI=[]
 function terrain(t,fine){
-let st=fine?1:4,q=SIZE/STEP/st,v=[],n=[],u=[],idx=[],i0=(t.x-MINX)/STEP,j0=(t.z-MINZ)/STEP,h=(i,j)=>D[clamp(i0+i,0,NX-1)+clamp(j0+j,0,NZ-1)*NX]
-let add=(i,j,dy)=>{let x=t.x+i*st*STEP,z=t.z+j*st*STEP,a=h(i*st-1,j*st)-h(i*st+1,j*st),b=h(i*st,j*st-1)-h(i*st,j*st+1),l=hyp(a,12,b);v.push(x,h(i*st,j*st)-dy,z);n.push(a/l,12/l,b/l);u.push((x-MINX)/WX,1-(z-MINZ)/WZ);return v.length/3-1}
-for(let j=0;j<=q;j++)for(let i=0;i<=q;i++){add(i,j,0);if(i<q&&j<q){let k=i+j*(q+1);idx.push(k,k+q+1,k+1,k+q+1,k+q+2,k+1)}}
-for(let [f,r] of [[i=>[i,0],1],[i=>[i,q],0],[i=>[0,i],0],[i=>[q,i],1]])for(let i=0;i<q;i++){let [a,b]=f(i),[c,d]=f(i+1),A=a+b*(q+1),C=c+d*(q+1),E=add(a,b,5),F=add(c,d,5);r?idx.push(A,C,E,C,F,E):idx.push(A,E,C,C,E,F)}
-let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(idx)
-if(t.land){t.land.geometry.dispose();t.land.geometry=g}else{t.land=mesh(scene,g,farMat,0,0,0);t.land.castShadow=false;t.land.userData.city=true;t.land.matrixAutoUpdate=false;t.land.updateMatrix()}
-t.lod=fine?2:1}
-function* paint(t,R){
-let s=R/SIZE,fine=R>300,hs=new Set(),ts=[];spread(t.x-20,t.z-20,t.x+SIZE+20,t.z+SIZE+20,q=>ts.push(q));for(let q of ts){if(!q.hs){readHouses(q);yield}for(let b of q.hs)if(b.x1>t.x-8&&b.x0<t.x+SIZE+8&&b.z1>t.z-8&&b.z0<t.z+SIZE+8)hs.add(b)}
-let e=malflaeche(R),c=e.getContext('2d',{willReadFrequently:true});c.setTransform(s,0,0,s,-t.x*s,-t.z*s);c.fillStyle='#74804f';c.fillRect(t.x,t.z,SIZE,SIZE)
-for(let i=0;i<(fine?160:60);i++){c.fillStyle=['#5f704022','#8c8f5a22','#6d6a4a22'][i%3];c.beginPath();c.arc(t.x+rnd()*SIZE,t.z+rnd()*SIZE,2+rnd()*12,0,TAU);c.fill()}
-yield;yield* malen(c,t.rs,t.as,hs,fine);yield
+let st=fine?1:4,q=SIZE/STEP/st,n=0,y0=1e9,y1=-1e9,i0=(t.x-MINX)/STEP,j0=(t.z-MINZ)/STEP,h=(i,j)=>D[clamp(i0+i,0,NX-1)+clamp(j0+j,0,NZ-1)*NX];LI.length=0
+let add=(i,j,dy)=>{let x=t.x+i*st*STEP,y=h(i*st,j*st)-dy,z=t.z+j*st*STEP,a=h(i*st-1,j*st)-h(i*st+1,j*st),b=h(i*st,j*st-1)-h(i*st,j*st+1),l=Math.sqrt(a*a+144+b*b),k=n*3;LP[k]=x;LP[k+1]=y;LP[k+2]=z;LN[k]=a/l;LN[k+1]=12/l;LN[k+2]=b/l;LU[n*2]=(x-MINX)/WX;LU[n*2+1]=1-(z-MINZ)/WZ;if(y<y0)y0=y;if(y>y1)y1=y;return n++}
+for(let j=0;j<=q;j++)for(let i=0;i<=q;i++){add(i,j,0);if(i<q&&j<q){let k=i+j*(q+1);LI.push(k,k+q+1,k+1,k+q+1,k+q+2,k+1)}}
+for(let [f,r] of [[i=>[i,0],1],[i=>[i,q],0],[i=>[0,i],0],[i=>[q,i],1]])for(let i=0;i<q;i++){let [a,b]=f(i),[c,d]=f(i+1),A=a+b*(q+1),C=c+d*(q+1),E=add(a,b,5),F=add(c,d,5);r?LI.push(A,C,E,C,F,E):LI.push(A,E,C,C,E,F)}
+let alt=t.grund;t.grund=bLand.jetzt(n,LI.length,(a,e,F,U,I,J)=>{for(let i=a,f=0;i<e;i++,f+=8){let k=i*3,w=f*2+10;F[f]=LP[k];F[f+1]=LP[k+1];F[f+2]=LP[k+2];F[f+3]=LU[i*2];F[f+4]=LU[i*2+1];J[w]=LN[k]*32767;J[w+1]=LN[k+1]*32767;J[w+2]=LN[k+2]*32767;J[w+3]=J[w+4]=J[w+5]=0}},LI,t.x,y0,t.z,t.x+SIZE,y1,t.z+SIZE)
+t.lod=fine?2:1;flur(t);bLand.weg(alt)}
+/** Kacheln mit eigener Bodentextur brauchen ein eigenes Netz, alle anderen kommen gemeinsam aus dem Speicher */
+function flur(t){if(t.near){bLand.zeige(t.grund,false);t.land=bLand.netz(t.grund,t.near,t.land)}else{bLand.zeige(t.grund);if(t.land){bLand.netzWeg(t.land);t.land=null}}}
+function* paint(t,R,sofort){
+let s=R/SIZE,fine=R>300,hs=new Set(),ts=[],kreise=[];spread(t.x-20,t.z-20,t.x+SIZE+20,t.z+SIZE+20,q=>ts.push(q));for(let q of ts){if(!q.da)yield* lese(q);for(let b of q.hs)if(b.x1>t.x-8&&b.x0<t.x+SIZE+8&&b.z1>t.z-8&&b.z0<t.z+SIZE+8)hs.add(b)}
+for(let i=0;i<(fine?160:60);i++)kreise.push(t.x+rnd()*SIZE,t.z+rnd()*SIZE,2+rnd()*12)
+if(!sofort&&malwerkFrei()){malabbruch(t);let zahl=0;for(let r of t.rs)if(!r.kn){knoten(r);if(++zahl%20===0)yield}yield;malauftrag(t,R,SIZE,hs,kreise,knoten,bemalt,c=>hof.malen(c,t.x,t.z,SIZE,fine));return}
+malabbruch(t);let e=malflaeche(R),c=e.getContext('2d',{willReadFrequently:true});c.setTransform(s,0,0,s,-t.x*s,-t.z*s);c.fillStyle='#74804f';c.fillRect(t.x,t.z,SIZE,SIZE)
+for(let i=0;i*3<kreise.length;i++){c.fillStyle=['#5f704022','#8c8f5a22','#6d6a4a22'][i%3];c.beginPath();c.arc(kreise[i*3],kreise[i*3+1],kreise[i*3+2],0,TAU);c.fill()}
+// Der Browser malt erst, wenn jemand Bildpunkte liest: darum nach jedem Abschnitt einen lesen, sonst kommt alles auf einmal
+yield;for(let _ of malen(c,t.rs,t.as,hs,fine)){c.getImageData(0,0,1,1);yield}hof.malen(c,t.x,t.z,SIZE,fine);yield
 // In Streifen zur Grafikkarte: ein Stück je Scheibe, sonst ruckelt es
-let map=new T.FramebufferTexture(R,R),ziel=map,gl=renderer.getContext();map.magFilter=T.LinearFilter;map.colorSpace=T.SRGBColorSpace;map.minFilter=T.LinearMipmapLinearFilter;map.wrapS=map.wrapT=T.ClampToEdgeWrapping;map.anisotropy=fine?8:2
+let map=karteBauen(R),gl=renderer.getContext();t.halb=map
 renderer.initTexture(map);let id=renderer.properties.get(map).__webglTexture,h=Math.max(64,R/16)
 for(let y=0;y<R;y+=h){let d=c.getImageData(0,y,R,h).data;renderer.state.bindTexture(gl.TEXTURE_2D,id);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage2D(gl.TEXTURE_2D,0,0,R-y-h,R,h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer));yield}
-renderer.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);renderer.state.unbindTexture()
+renderer.state.bindTexture(gl.TEXTURE_2D,id);gl.generateMipmap(gl.TEXTURE_2D);renderer.state.unbindTexture();t.halb=null
+bemalt(t,R,map);yield 1}
+function bemalt(t,R,map){if(!t.grund){map.dispose();return}
 map.repeat.set(WX/SIZE,WZ/SIZE);map.offset.set(-(t.x-MINX)/SIZE,-(WZ-(t.z-MINZ)-SIZE)/SIZE)
-let alt=t.near;t.near=bodenStoff(mat(map),{stufe:view.stufe});t.near.userData.ziel=ziel;t.res=R;if(alt)frei(alt);t.land.material=t.near;yield 1}
-const flaechen={},malflaeche=R=>flaechen[R]??=Object.assign(document.createElement('canvas'),{width:R,height:R}),frei=m=>{m.userData.ziel.dispose();m.dispose()}
+let alt=t.near;let m=bodenAlt.pop();if(m)m.map=map;else m=bodenStoff(mat(map),{stufe:view.stufe});t.near=m;m.userData.ziel=map;t.res=R;flur(t);if(alt)frei(alt)}
+const malerText=()=>`const TAU=${TAU},hyp=Math.hypot,none=[],clamp=${clamp},path=${path},aCol=${JSON.stringify(aCol)};`+[segDist,resample,stelleAuf,stueck,markieren,malen].join('\n')
+const flaechen={},malflaeche=R=>flaechen[R]??=Object.assign(document.createElement('canvas'),{width:R,height:R}),bodenAlt=[],frei=m=>{m.userData.ziel.dispose();m.map=m.userData.ziel=null;bodenAlt.push(m)}// Stoffe wiederverwenden, neue kosten Rechenzeit
 const off=(p,o,y)=>[p.x-p.uz*o,p.y+y,p.z+p.ux*o]
 // Belag wie die gemalten Straßen (lineare Farbwerte)
 const belag=r=>r.kind===3?[.066,.066,.08]:r.kind===2?[.076,.076,.088]:r.kind===1?[.094,.094,.106]:r.w<2.5?[.4,.32,.21]:[.19,.175,.155]
@@ -387,19 +409,19 @@ B.quad(off(a,w,0),off(b,w,0),off(b,-w,0),off(a,-w,0),c)
 let f=dy>0?a:b,g=y-yb;if(g>.02)dy>0?B.quad(off(f,w,0),off(f,-w,0),off(f,-w,-g),off(f,w,-g),k):B.quad(off(f,-w,0),off(f,w,0),off(f,w,-g),off(f,-w,-g),k)
 B.both(off(a,w,-1.1),off(b,w,-1.1),off(b,w,0),off(a,w,0),k);B.both(off(a,-w,-1.1),off(b,-w,-1.1),off(b,-w,0),off(a,-w,0),k)}
 if(r.w>1.4){let o=w-.08;B.both(off(p,o,.92),off(q,o,.92),off(q,o,1),off(p,o,1),[.25,.28,.3]);if(i%2){let P=off(p,o,.5);B.stamp(cube,P[0],P[1],P[2],0,.05,1,[.25,.28,.3])}}}}
-function* walls(t){yield* prepS(t);let g=t.walls=group(scene),B=new Batch(),n=0;for(let b of t.hs){raise(b,B);if(++n%5===0)yield}for(let r of t.ds)if(r.bridge){bridge(B,r);yield}else if(r.platte){hangplatte(B,r);yield}B.build(g,city);yield 1
-let W=new Batch(),old=seed;seed=t.k*7919+13;wald(t,60,(x,z)=>{let k=rnd()<.2?3:rnd()*3|0,s=3.6+rnd()*3;if(baumFrei(x,z,s*2,s))W.stamp(blob[k],x,height(x,z)+(k===3?s*1.1:s*.75),z,rnd()*6,s,s*(.9+rnd()*.5),null,s,16)});seed=old;t.wood=W.build(g,city);if(t.wood)t.wood.castShadow=false}
+function* walls(t){yield* prepS(t);let g=t.walls={e:null},B=new Batch(),n=0;for(let b of t.hs){raise(b,B);if(++n%5===0)yield}for(let r of t.ds)if(r.bridge){bridge(B,r);yield}else if(r.platte){hangplatte(B,r);yield}g.e=yield* B.lege(bStadt);yield 1
+let W=new Batch(),old=seed;seed=t.k*7919+13;wald(t,60,(x,z)=>{let k=rnd()<.2?3:rnd()*3|0,s=3.6+rnd()*3;if(baumFrei(x,z,s*2,s))W.stamp(blob[k],x,height(x,z)+(k===3?s*1.1:s*.75),z,rnd()*6,s,s*(.9+rnd()*.5),null,s,16)});seed=old;t.wood=yield* W.lege(bWald);if(t.props)bWald.zeige(t.wood,false)}
 function wald(t,n,f){let fs=t.as.filter(a=>a.k===4);if(fs.length)for(let i=0;i<n;i++){let x=t.x+rnd()*SIZE,z=t.z+rnd()*SIZE;if(fs.some(a=>contains(a,x,z))&&!t.rs.some(r=>r.kind&&r.kind<4&&!r.bridge&&r.pts.some((p,i)=>i&&segDist({ax:r.pts[i-1][0],az:r.pts[i-1][1],bx:p[0],bz:p[1]},x,z)[0]<r.w/2+4)))f(x,z)}}
 // Randsteine nur in der Nähe: flache Kante neben der Fahrbahn, abgesenkt (= weggelassen) an Kreuzungen, Einfahrten und Übergängen
 function* randstein(B,t){let zahl=0,grau=[.63,.61,.57],frei=(x,z,r)=>{for(let s of t.cells.get(cid(x,z))||none)if(s.r!==r&&s.r.kind<5&&(s.r.kind||s.r.w>2.2)&&segDist(s,x,z)[0]<s.r.w/2+.45)return false;return true}
 for(let r of t.rs){if(r.kind!==1&&r.kind!==2||r.bridge||r.w<4.4)continue;let K=knoten(r),l=K.l,h=r.w/2+.02
 for(let i=1;i<r.pts.length;i++){let [ax,az]=r.pts[i-1],[bx,bz]=r.pts[i],d=l[i]-l[i-1];if(d<.3||Math.max(ax,bx)<t.x-12||Math.min(ax,bx)>t.x+SIZE+12||Math.max(az,bz)<t.z-12||Math.min(az,bz)>t.z+SIZE+12)continue
 if(++zahl%24===0)yield;let ux=(bx-ax)/d,uz=(bz-az)/d,n=Math.max(1,Math.round(d/3))
-for(let s of [-1,1]){let P=null;for(let q=0;q<=n;q++){let e=d*q/n,x=ax+ux*e-uz*h*s,z=az+uz*e+ux*h*s,ok=x>=t.x&&x<t.x+SIZE&&z>=t.z&&z<t.z+SIZE&&frei(x,z,r)&&!K.some(k=>k.k===2&&r.kind===2&&Math.abs(l[i-1]+e-k.s)<k.g+5.6),p=ok&&{x,z,y:level(r,x,z)}
+for(let s of [-1,1]){let P=null;for(let q=0;q<=n;q++){let e=d*q/n,x=ax+ux*e-uz*h*s,z=az+uz*e+ux*h*s,ok=x>=t.x&&x<t.x+SIZE&&z>=t.z&&z<t.z+SIZE&&frei(x,z,r)&&!hof.imHof(x,z,.2)&&!K.some(k=>k.k===2&&r.kind===2&&Math.abs(l[i-1]+e-k.s)<k.g+5.6),p=ok&&{x,z,y:level(r,x,z)}
 if(p&&P){let o=.2*s,T=q=>[q.x,q.y+.085,q.z],U=q=>[q.x,q.y-.06,q.z],R=q=>[q.x-uz*o,q.y+.075,q.z+ux*o];if(s>0){B.quad(R(P),R(p),T(p),T(P),grau);B.quad(T(P),T(p),U(p),U(P),grau)}else{B.quad(T(P),T(p),R(p),R(P),grau);B.quad(U(P),U(p),T(p),T(P),grau)}}
 P=p}}}}}
 function* props(t){yield* prepS(t);
-let B=new Batch(),G=new Batch(),g=group(scene),local=seed,lat=[],baeume=new Pflanzung(),autos=new Parkplatz();seed=(t.x*73856093^t.z*19349663)>>>0
+let B=new Batch(),G=new Batch(),local=seed,lat=[],baeume=new Pflanzung(),autos=new Parkplatz();seed=(t.x*73856093^t.z*19349663)>>>0
 let free=(x,z,m)=>{let r=roadAt(x,z);return !(r&&r.d<m)&&!houseAt(x,z)&&!riverAt(x,z,14)},own=(x,z)=>x>=t.x&&x<t.x+SIZE&&z>=t.z&&z<t.z+SIZE
 let plant=(x,z,k,s)=>vorTuer(x,z)||baumFrei(x,z,7*s,2*s)&&baeume.setze(k,x,height(x,z)-.1,z,rnd()*6,s,s*(.85+rnd()*.4))
 for(let [x,z] of t.ts)if(!houseAt(x,z))plant(x,z,rnd()*4|0,1+rnd()*.7)
@@ -422,13 +444,14 @@ for(let q=7-d%7;q<l;q+=7){let s=Math.round((d+q)/7),x=ax+ux*q,z=az+uz*q,e=s%2?1:
 let near=roadAt(px,pz);if(!near||near.r!==r||houseAt(px,pz)||deckAt(px,pz)>-1e8||amSteg(px,pz,1.2)||vorTuer(px,pz,1.3))continue
 if(s%5===0){B.stamp(lampG,px,height(px,pz),pz,rot+(e>0?PI:0));G.stamp(lampGlow,px,height(px,pz),pz,rot+(e>0?PI:0));{let a=rot+(e>0?PI:0);lat.push(px+.85*cos(a),height(px,pz)+5.9,pz-.85*sin(a))}}
 else if(s%5===2&&rnd()<.35)plant(px,pz,rnd()*4|0,.62+rnd()*.4)
-else if(r.kind===1&&rnd()<.42&&q>6&&q<l-6){let w=r.w/2+.5;px=x-uz*e*w;pz=z+ux*e*w;let y=height(px,pz);if(houseAt(px-uz*e*1.1,pz+ux*e*1.1)||vorTuer(px,pz,2.4))continue
-{let a=rot+(rnd()<.5?PI:0),s=sin(a),c=cos(a),v=height(px-s*1.36,pz-c*1.36),h=height(px+s*1.36,pz+c*1.36),re=height(px+c*.8,pz-s*.8),li=height(px-c*.8,pz+s*.8);autos.setze(px,Math.max((v+h)/2,y-.05),pz,a,rnd(),Math.atan2(v-h,2.72),Math.atan2(re-li,1.6))}
-let k=cid(px,pz),ob={x:px,z:pz,ux,uz},a=parked.get(k);a?a.push(ob):parked.set(k,[ob]);t.obst.push([k,ob])}}
+else if(r.kind===1&&rnd()<.42&&q>6&&q<l-6){let w=r.w/2+.5;px=x-uz*e*w;pz=z+ux*e*w;let y=height(px,pz);if(houseAt(px-uz*e*1.1,pz+ux*e*1.1)||vorTuer(px,pz,2.4))continue;let wa
+{let a=rot+(rnd()<.5?PI:0),s=sin(a),c=cos(a),v=height(px-s*1.36,pz-c*1.36),h=height(px+s*1.36,pz+c*1.36),re=height(px+c*.8,pz-s*.8),li=height(px-c*.8,pz+s*.8);wa=autos.setze(px,Math.max((v+h)/2,y-.05),pz,a,rnd(),Math.atan2(v-h,2.72),Math.atan2(re-li,1.6))}
+let k=cid(px,pz),ob={x:px,z:pz,ux,uz,wa},a=parked.get(k);a?a.push(ob):parked.set(k,[ob]);t.obst.push([k,ob])}}
 d+=l}}
 for(let b of t.hs)eingang(B,b);yield
-seed=local;B.build(g,city);let b=G.build(g,lampen);if(b)b.castShadow=false
-lampenKachel(t.k,lat);t.baeume=baeume.bauen(g,t.x+SIZE/2,t.z+SIZE/2);t.autos=autos.bauen(g,t.x+SIZE/2,t.z+SIZE/2);t.props=g;if(t.wood)t.wood.visible=false}
+let g=t.gruppe=group(scene);g.visible=false;hof.bauen(t,SIZE,B,G,g,lat,autos,{cube,rohr});yield
+seed=local;yield;t.teile=[];t.teile.push(yield* B.lege(bStadt));t.teile.push(yield* G.lege(bLicht));yield
+lampenKachel(t.k,lat);t.baeume=baeume.bauen(g,t.x+SIZE/2,t.z+SIZE/2);t.autos=autos.bauen(g,t.x+SIZE/2,t.z+SIZE/2);g.visible=true;t.props=g;bWald.zeige(t.wood,false)}
 // Haustür mit Rahmen, Oberlicht, Vordach und Stufen
 const holz=[[.2,.27,.21],[.33,.17,.1],[.16,.2,.29],[.42,.13,.11],[.27,.2,.15],[.78,.76,.7],[.12,.13,.15]]
 function eingang(B,b){let d=plan(b).tuer;if(!d||d.laden&&d.ab<.2)return
@@ -436,33 +459,46 @@ let j=Math.abs(b.p[0][0]*11+b.p[0][1]*5|0),rot=Math.atan2(-d.nx,-d.nz),bl=d.lade
 for(let i=0;i<n;i++){let t=(d.laden?.35:T_)+i*.27;B.stamp(stufe,d.x+d.nx*t/2,d.y-i*.17-H/2,d.z+d.nz*t/2,rot,bl,H,[.56,.54,.5],t)}
 if(d.laden||b.raum)return
 B.stamp(haustuer,d.x,d.y,d.z,rot,1,1,holz[j%7]);if(j%3)B.stamp(cube,d.x+d.nx*.45,d.y+2.78,d.z+d.nz*.45,rot,1.7,.09,j%2?[.3,.31,.33]:holz[j%7],.9)}
-const weg=g=>{g.children.forEach(o=>o.geometry.dispose());scene.remove(g)}
-function drop(t){lampenKachel(t.k,null);rodung(t.baeume);raeumen(t.autos);t.baeume=t.autos=null;weg(t.props);t.props=null;if(t.wood)t.wood.visible=true;for(let [k,o] of t.obst)parked.set(k,parked.get(k).filter(q=>q!==o));t.obst=[]}
-function blank(t){if(t.near){frei(t.near);t.near=null;t.res=0}if(t.land)t.land.material=farMat}
+function drop(t){lampenKachel(t.k,null);rodung(t.baeume);raeumen(t.autos);t.baeume=t.autos=null;t.props=null;teileWeg(t);bWald.zeige(t.wood);for(let [k,o] of t.obst)parked.set(k,parked.get(k).filter(q=>q!==o));t.obst=[]}
+function blank(t){malabbruch(t);if(!t.near)return;let m=t.near;t.near=null;t.res=0;flur(t);frei(m)}
 const aktiv=new Set(),bahn=[];let lauf=null
+const LAD=['Laden · Gelände','Laden · Häuser','Laden · Boden malen','Laden · Bäume und Autos']
+// Was zu tun ist, wird nur alle paar Meter neu gesucht (alle Kacheln durchsehen und sortieren kostet), abgebaut wird Stück für Stück
+let liste=[],stelle_=0,malen_=[],mst=0,abbau=[],sx=1e9,sz=0,sicht=0
+const kachelweit=(t,x,z)=>hyp(Math.max(0,Math.abs(t.x+96-x)-96),Math.max(0,Math.abs(t.z+96-z)-96)),noetig=(k,t,w)=>k===0?t.lod<(w?2:1):k===1?!t.walls:k===2?t.malt!==w&&(t.res<w||w===256&&t.res>256):!t.props
+function abbruch(){if(!lauf)return;lauf.g.return();lauf.t.halb?.dispose();lauf.t.halb=null;lauf=null}
+function teileWeg(t){for(let o of t.teile||none)o?.bk.weg(o);t.teile=null
+let g=t.gruppe;if(!g)return;t.gruppe=null;for(let o of g.children)if(o.userData.schild){o.geometry.dispose();o.material.map.dispose();o.material.dispose()}scene.remove(g)}
+function suchen(x,z){sx=x;sz=z;liste=[];malen_=[];stelle_=mst=0;abbau=[]
+for(let t of aktiv){let d=kachelweit(t,x,z);if(d>view.far+260)abbau.push(t,0);else{if(t.props&&d>view.props+140)abbau.push(t,1);if(t.near&&d>view.mid+260)abbau.push(t,2)}}
+for(let o of bahn)o.g.visible=hyp(o.x-x,o.z-z)<Math.min(2600,view.far)
+let R=Math.ceil(view.far/SIZE)+1,i0=Math.floor((x-MINX)/SIZE),j0=Math.floor((z-MINZ)/SIZE)
+for(let j=Math.max(0,j0-R);j<=Math.min(TZ-1,j0+R);j++)for(let i=Math.max(0,i0-R);i<=Math.min(TX-1,i0+R);i++){let t=tiles[i+j*TX],d=kachelweit(t,x,z);if(d>view.far)continue
+let fine=d<900,want=d<view.near?view.res:d<view.mid?256:0
+if(t.lod<(fine?2:1))liste.push([d*.3-900,0,t,fine])
+if(!t.walls)liste.push([d-250,1,t])
+if(d<view.props&&!t.props)liste.push([d+30,3,t])
+if(want!==t.malt&&(want>t.res||want===256&&t.res>256&&d>view.near+140))malen_.push([want>256?d:d*.7+200,2,t,want])}
+liste.sort((a,b)=>a[0]-b[0]);malen_.sort((a,b)=>a[0]-b[0])}
+const rest_=()=>liste.length-stelle_+malen_.length-mst+(lauf?1:0)+malwerkOffen()
+function abbauen(t,k){if(k===1){if(t.props)drop(t);return}if(k===2){blank(t);return}
+if(t.props)drop(t);teileWeg(t);if(t.walls){bStadt.weg(t.walls.e);bWald.weg(t.wood);t.walls=t.wood=null}blank(t);bLand.weg(t.grund);t.grund=null;t.lod=0;aktiv.delete(t)}
 /** Lädt rund um einen Punkt nach. all = Umkreis sofort fertigstellen (nach Schnellreisen). Liefert die Zahl offener Aufträge. */
 export function stream(x,z,all=0){
-let t0=now(),open=0,R=Math.ceil(view.far/SIZE)+1,i0=Math.floor((x-MINX)/SIZE),j0=Math.floor((z-MINZ)/SIZE),jobs=[]
-let dist=t=>hyp(Math.max(0,Math.abs(t.x+96-x)-96),Math.max(0,Math.abs(t.z+96-z)-96))
-for(let t of aktiv){let d=dist(t);if(d>view.far+260){if(t.props)drop(t);if(t.walls){weg(t.walls);t.walls=t.wood=null}blank(t);if(t.land){t.land.geometry.dispose();scene.remove(t.land);t.land=null;t.lod=0}aktiv.delete(t)}
-else{if(t.props&&d>view.props+140)drop(t);if(t.near&&d>view.mid+260)blank(t)}}
-for(let o of bahn)o.g.visible=hyp(o.x-x,o.z-z)<Math.min(2600,view.far)
-for(let j=Math.max(0,j0-R);j<=Math.min(TZ-1,j0+R);j++)for(let i=Math.max(0,i0-R);i<=Math.min(TX-1,i0+R);i++){let t=tiles[i+j*TX],d=dist(t);if(d>view.far)continue
-let fine=d<900,want=d<view.near?view.res:d<view.mid?256:0
-if(t.lod<(fine?2:1))jobs.push([d*.3-900,0,t,fine])
-if(!t.walls)jobs.push([d-250,1,t])
-if(d<view.props&&!t.props)jobs.push([d+30,3,t])
-if(want>t.res||want===256&&t.res>256&&d>view.near+140)jobs.push([want>256?d:d*.7+200,2,t,want])}
-jobs.sort((a,b)=>a[0]-b[0])
-let zeit=()=>now()-t0>(all?60:view.budget)
+let t0=now(),art=view.near+view.mid*3+view.props*7+view.far*11+view.res*13,zeit=()=>now()-t0>(all?60:view.budget)
+if(all||art!==sicht||hyp(x-sx,z-sz)>36){sicht=art;suchen(x,z);buche('Laden · suchen',t0)}
+if(abbau.length){let t1=now();do{let k=abbau.pop(),t=abbau.pop();if(lauf?.t===t&&k===0)abbruch();abbauen(t,k)}while(abbau.length&&(all||now()-t1<.4));buche('Laden · abbauen',t1)}
+malhochladen(all||view.budget>30?20:.8)
 // Ein Auftrag läuft in Scheiben über mehrere Bilder; yield 1 = teurer Schritt, danach Pause bis zum nächsten Bild
-let weiter=()=>{for(;;){let alt=seed;seed=lauf.seed;let e=lauf.g.next();lauf.seed=seed;seed=alt;if(e.done){lauf=null;return true}if(!all&&(e.value&&view.budget<30||zeit()))return false}}
-if(lauf){if(!aktiv.has(lauf.t))lauf=null;else if(!weiter())return jobs.length}
-for(let [p,k,t,w] of jobs){if(all?dist(t)>all&&zeit():zeit())break
-if(k===2&&t.res>=w||k===1&&t.walls||k===3&&t.props)continue
-aktiv.add(t);if(k===0){terrain(t,w);open++;continue}
-if(!t.land)terrain(t,k===2?dist(t)<900:false);lauf={t,seed,g:k===1?walls(t):k===2?paint(t,w):props(t)};if(!weiter())break;open++}
-return jobs.length-open}
+let weiter=()=>{for(;;){let alt=seed,t1=now();seed=lauf.seed;let e=lauf.g.next();buche(LAD[lauf.art],t1);lauf.seed=seed;seed=alt;if(e.done){lauf=null;return true}if(!all&&(e.value&&view.budget<30||zeit()))return false}}
+if(lauf&&!weiter())return rest_()
+for(;;){let a=liste[stelle_],m=malen_[mst];if(m&&malwerkVoll()&&!(all&&kachelweit(m[2],x,z)<=all))m=null// der Maler hat genug zu tun, erst anderes
+if(!a&&!m)break;let dran=!m||a&&a[0]<=m[0]?a:m,[p,k,t,w]=dran;if(all?kachelweit(t,x,z)>all&&zeit():zeit())break
+dran===a?stelle_++:mst++;if(!noetig(k,t,w))continue
+aktiv.add(t);if(k===0||!t.grund){let t1=now();terrain(t,k===0?w:k===2&&kachelweit(t,x,z)<900);buche(LAD[0],t1);if(k===0)continue}
+lauf={t,seed,art:k,g:k===1?walls(t):k===2?paint(t,w,all&&kachelweit(t,x,z)<=all):props(t)};if(!weiter())break}
+if(!lauf&&stelle_>=liste.length&&mst>=malen_.length)beckenVorrat()// alles da: Speicher für unterwegs bereitlegen
+return rest_()}
 // ---------- Schwebebahn ----------
 export const rail=resample(K.rail,4),railLength=rail.at(-1).s
 {let h=rail.map(p=>natural(p.x,p.z)+13.6);for(let n=0;n<60;n++)h=h.map((v,i)=>((h[i-1]??v)+v*2+(h[i+1]??v))/4);rail.forEach((p,i)=>p.y=h[i])}
@@ -482,9 +518,9 @@ export function amGleis(x,z,m=16){let best=null,d=m;for(let i of gl.get(cid(x,z)
 const haltAn=(s,m)=>stations.find(h=>Math.abs(h.s-s)<m)
 // Die echten Bahnhofsgebäude stecken in den Hausdaten: raus damit, wo unsere Haltestelle steht. Freie Strecke: nur kürzen.
 const bahnWeg=new Set()
-function bahnfrei(t){let weg=new Set()
+function* bahnfrei(t){let weg=new Set()
 for(let b of t.hs){let nah=false;for(let x=b.x0;x<b.x1+CELL&&!nah;x+=CELL)for(let z=b.z0;z<b.z1+CELL;z+=CELL)if(gl.has(cid(Math.min(x,b.x1),Math.min(z,b.z1)))){nah=true;break}
-if(!nah)continue
+if(!nah)continue;yield
 let n=0,e=0,kern=false,cap=1e9,sieh=(x,z,innen)=>{if(innen)n++;let g=amGleis(x,z,10);if(!g)return;let w=Math.abs(g.o);if(innen&&w<9&&haltAn(g.s,19))e++;if(w<3.95&&roofY(b,x,z)-g.y>RAUM)haltAn(g.s,29)?kern=true:cap=Math.min(cap,g.y-5.7)}
 let q=Math.max(.7,Math.sqrt(b.area)/16);for(let x=b.x0+q/2;x<b.x1;x+=q)for(let z=b.z0+q/2;z<b.z1;z+=q)if(contains(b,x,z))sieh(x,z,true)
 b.p.forEach((a,i)=>{let c=b.p[(i+1)%b.p.length],l=Math.ceil(hyp(c[0]-a[0],c[1]-a[1])/.6);for(let k=0;k<l;k++)sieh(a[0]+(c[0]-a[0])*k/l,a[1]+(c[1]-a[1])*k/l)})
@@ -501,6 +537,7 @@ function plattDist(s,x,z){let q=segDist(s,x,z);if(s.st){let dx=s.bx-s.ax,dz=s.bz
 const platte=(a,b,w,e=.12)=>put(decks,{st:1,r:null,e,ax:a.x,az:a.z,bx:b.x,bz:b.z,ya:a.y,yb:b.y,w},Math.min(a.x,b.x)-w-1,Math.min(a.z,b.z)-w-1,Math.max(a.x,b.x)+w+1,Math.max(a.z,b.z)+w+1)
 /** Platz für einen Baum? Er darf weder in die Trasse noch in Bahnsteige und Treppen wachsen. */
 export function baumFrei(x,z,h,r){let g=amGleis(x,z);if(!g)return true;let w=Math.abs(g.o)-r;if(w<4&&height(x,z)+h>g.y-5.6)return false;if(w<10&&haltAn(g.s,20+r))return false;return !amSteg(x,z,r)}
+hof.fest(kante,platte)
 const amSteg=(x,z,r=.6)=>(decks.get(cid(x,z))||none).some(s=>s.st&&segDist(s,x,z)[0]<s.w+r)
 // ---- Planung: Treppen und Stützen suchen sich freien Platz ----
 const mauer=(x,z,y)=>{for(let b of hash.get(cid(x,z))||none)if(contains(b,x,z)&&roofY(b,x,z)>y)return true;return false}
@@ -671,11 +708,11 @@ g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(
 const breathe=()=>new Promise(r=>setTimeout(r))
 function footprints(c,min){let n=0;c.beginPath();for(let t of tiles){let o=hidx[t.k],end=hidx[t.k+1],ox=t.x-1000,oz=t.z-1000;while(o<end){let m=HD[o+7];if(!bahnWeg.has(o)&&m*0+Math.abs(HD[o+8]-HD[o+12])+Math.abs(HD[o+9]-HD[o+13])>min){c.moveTo(HD[o+8]/20+ox,HD[o+9]/20+oz);for(let i=1;i<m;i++)c.lineTo(HD[o+8+i*2]/20+ox,HD[o+9+i*2]/20+oz);c.closePath();if(++n%400===0){c.fill();c.beginPath()}}o+=HD[o]}}c.fill()}
 export async function build(progress,x=0,z=0){
-progress(.05,'Farben mischen');await breathe();city=await stadtStoff({licht,stufe:view.stufe});templates()
-progress(.12,'Karte zeichnen');await breathe();bahnPlan()
+progress(.05,'Farben mischen');await breathe();city=await stadtStoff({licht,stufe:view.stufe});templates();bStadt=new Becken(city,{schatten:true});bWald=new Becken(city);bLicht=new Becken(lampen,{empfang:false})
+progress(.12,'Karte zeichnen');await breathe();malwerkStart(malerText());bahnPlan()
 let as=new Set();for(let t of tiles)for(let a of t.as)as.add(a);as=[...as].sort((a,b)=>(b.x1-b.x0)*(b.z1-b.z0)-(a.x1-a.x0)*(a.z1-a.z0))
 let ganz=draw=>texture(WX*mapScale,WZ*mapScale,c=>{c.scale(mapScale,mapScale);c.translate(-MINX,-MINZ);draw(c)})
-farMap=ganz(c=>{c.fillStyle='#74804f';c.fillRect(MINX,MINZ,WX,WZ);paintGround(c,roads,as,[],false);c.fillStyle='#6a6058';footprints(c,0)});farMap.anisotropy=4;farMat=ruhig(mat(farMap))
+farMap=ganz(c=>{c.fillStyle='#74804f';c.fillRect(MINX,MINZ,WX,WZ);paintGround(c,roads,as,[],false);c.fillStyle='#6a6058';footprints(c,0)});farMap.anisotropy=4;farMat=ruhig(mat(farMap));bLand=new Becken(farMat,{land:true})
 await breathe();mapCanvas=ganz(c=>{c.fillStyle='#28352f';c.fillRect(MINX,MINZ,WX,WZ);drawMap(c,roads,as,[],5,K.rivers);c.fillStyle='#56596b88';footprints(c,120)}).image
 progress(.3,'Schwebebahn aufhängen');await breathe();structure();water();fernsicht();muengsten()
 let first=0;for(;;){let b=view.budget;view.budget=40;let n=stream(x,z);view.budget=b;first=Math.max(first,n);if(!n)break;progress(.4+.58*(1-n/first),'Häuser bauen');await breathe()}}

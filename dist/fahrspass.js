@@ -15,14 +15,18 @@ const LACK=[['Dottergelb',0xffc21a],['Kirmesrot',0xd3202c],['Feuerwache',0xff3b1
 const LICHT=[['Aus',0],['Türkis',0x20ffe0],['Lila',0xa040ff],['Pink',0xff3aa8],['Blau',0x2a70ff],['Grün',0x40ff50],['Rot',0xff2a20],['Bernstein',0xffa020],['Weiß',0xe8f0ff]]
 const FLUEGEL=[['Ohne',0],['Lippe',200],['Bügelbrett',450],['Biertheke',900]]
 const SCHILD=['W LK 1989','W UP 42','W EG 1','W UT 100','W IE 1','W ENN 5','W OW 7','W ILD 3']
-// Gestohlene Wagen: jeder fährt sich anders
-const TYPEN=[
-{name:'Stadtfloh',info:'klein, wendig, oben raus müde',kraft:12.6,vmax:38,grip:1,brems:1.05,turbo:.9,lenk:1.14,feder:.9},
-{name:'Rostlaube',info:'der TÜV weint, aber sie rollt',kraft:10.6,vmax:39,grip:.9,brems:.82,turbo:.85,lenk:1,feder:.6},
-{name:'Familienkombi',info:'Kofferraum voller Ausreden',kraft:11.4,vmax:43,grip:.96,brems:.95,turbo:.95,lenk:.92,feder:.75},
-{name:'Heckschleuder',info:'das Heck hat eine eigene Meinung',kraft:14.4,vmax:47,grip:.86,brems:1,turbo:1.1,lenk:1.06,feder:1.1},
-{name:'Dienstwagen',info:'bezahlt die Firma',kraft:13,vmax:49,grip:1.02,brems:1.1,turbo:1,lenk:.96,feder:1},
-{name:'Tiefflieger',info:'tief, laut, keine Rückbank',kraft:14.8,vmax:52,grip:1.08,brems:1.15,turbo:1.15,lenk:1.04,feder:1.5}]
+// Fremde Wagen: jeder fährt sich anders. art = Form (autos.js), klasse und wert für klauen.js, g = Geschlecht, stifte = Schloss
+export const TYPEN=[
+{name:'Stadtfloh',g:'m',klasse:'klein',art:0,wert:240,stifte:2,oft:5,info:'klein, wendig, oben raus müde',kraft:12.6,vmax:38,grip:1,brems:1.05,turbo:.9,lenk:1.14,feder:.9},
+{name:'Rostlaube',g:'f',klasse:'alt',art:0,wert:130,stifte:1,oft:4,info:'der TÜV weint, aber sie rollt',kraft:10.6,vmax:39,grip:.9,brems:.82,turbo:.85,lenk:1,feder:.6},
+{name:'Familienkombi',g:'m',klasse:'familie',art:2,wert:340,stifte:2,oft:6,info:'Kofferraum voller Ausreden',kraft:11.4,vmax:43,grip:.96,brems:.95,turbo:.95,lenk:.92,feder:.75},
+{name:'Heckschleuder',g:'f',klasse:'sport',art:1,wert:520,stifte:3,oft:3,info:'das Heck hat eine eigene Meinung',kraft:14.4,vmax:47,grip:.86,brems:1,turbo:1.1,lenk:1.06,feder:1.1},
+{name:'Dienstwagen',g:'m',klasse:'edel',art:2,wert:560,stifte:3,oft:4,info:'bezahlt die Firma',kraft:13,vmax:49,grip:1.02,brems:1.1,turbo:1,lenk:.96,feder:1},
+{name:'Tiefflieger',g:'m',klasse:'sport',art:1,wert:980,stifte:3,oft:2,info:'tief, laut, keine Rückbank',kraft:14.8,vmax:52,grip:1.08,brems:1.15,turbo:1.15,lenk:1.04,feder:1.5},
+{name:'Chefsessel',g:'m',klasse:'edel',art:2,wert:860,stifte:3,oft:2,info:'Leder, Duftbaum, schlechtes Gewissen',kraft:13.8,vmax:50,grip:1,brems:1.08,turbo:1.05,lenk:.9,feder:.7},
+{name:'Knutschkugel',g:'f',klasse:'alt',art:0,wert:1900,stifte:4,selten:1,info:'Omas erste Liebe, Baujahr damals',kraft:12,vmax:41,grip:1.04,brems:.9,turbo:1,lenk:1.2,feder:.55},
+{name:'Bergisches Schlachtross',g:'n',klasse:'edel',art:2,wert:2400,stifte:4,selten:1,info:'zwei Tonnen Meinung, null Gnade',kraft:15.2,vmax:49,grip:1.06,brems:1.1,turbo:1.2,lenk:.94,feder:.9},
+{name:'Nachtfalter',g:'m',klasse:'sport',art:1,wert:3200,stifte:4,selten:1,info:'gibt es offiziell gar nicht',kraft:16.2,vmax:56,grip:1.12,brems:1.2,turbo:1.3,lenk:1.06,feder:1.6}]
 // ---------- Rennen ----------
 // v = Spitze, k = Mut in Kurven, z = Zug, patzer = Fehler je Minute
 const FAHRER={
@@ -70,7 +74,7 @@ const setze=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},zeig=(e,v)=>{if(e.hidden
 // ---------- Fahrwerte ----------
 function eigen(){let t=D.teile;return {kraft:FW.kraft+t.motor*1.15,vmax:FW.vmax+t.motor*2.6,grip:1+t.reifen*.05,brems:1+t.bremsen*.12,turbo:1+t.turbo*.16,lenk:1+t.fahrwerk*.025,feder:1+t.fahrwerk*.28}}
 let sitz=null
-function einstieg(c){sitz=c;if(!c)return;if(c===getaway){c.fw=eigen();return}let t=TYPEN[c.typ??=max(0,traffic.indexOf(c))%TYPEN.length];c.fw=t;if(!auto())say(t.name+' · '+t.info,3.2)}
+function einstieg(c){sitz=c;if(!c)return;if(c===getaway){c.fw=eigen();return}let t=TYPEN[c.typ??=max(0,traffic.indexOf(c))%6];c.fw=G.auto?.werte?.(c)||t;if(!auto())say(t.name+' · '+t.info,3.2)}
 
 // ---------- Eigenes Auto: Lack, Licht, Flügel, Schild ----------
 const ORIG=0xffc21a,lackM=[],lackV=[],col=new T.Color(ORIG)
@@ -107,7 +111,7 @@ function kasse(){let n=K.p*max(1,K.f);if(n>=400){let e=min(160,Math.round(n/70))
 function patzer(){if(K.p*max(1,K.f)>600)say(pick(['Serie im Eimer. Die Wand war zuerst da.','Vergeigt! Die Punkte liegen auf der Straße.','Autsch. Das zahlt keine Versicherung.']),2);K.p=K.f=K.t=K.drift=K.gegen=0;K.weg=.6}
 function punkte(c,dt){
 let v=abs(c.speed),slip=abs(wrap(c.angle-(c.drift??c.angle))),luft=c.luft>0
-if(c.stoss>7&&K.p+K.drift>0)patzer();c.stoss=0
+if(c.stoss>7&&K.p+K.drift>0)patzer();if(c.stoss)G.auto?.stoss?.(c,c.stoss);c.stoss=0
 if(slip>.24&&v>8&&!luft&&c.speed>0){let n=v*min(slip,1)*dt*11;K.drift+=n;K.ruhe=0;K.t=max(K.t,2);if(zone)zone.p+=n}else if(K.drift){K.ruhe+=dt;if(K.ruhe>.45){if(K.drift>60){dazu(K.drift,'Drift '+zahl(K.drift));if(K.drift>D.rekord.drift)D.rekord.drift=Math.round(K.drift)}K.drift=0}}
 if(c.sprung&&c.sprung!==K.sprung){let s=K.sprung=c.sprung;if(s.zeit>.4&&s.weite>8&&s.weite<150){dazu(s.weite*14,'Sprung '+s.weite.toFixed(1).replace('.',',')+' m');if(s.weite>D.rekord.sprung)D.rekord.sprung=+s.weite.toFixed(1);satz(c,s)}if(s.hart>3)for(let i=0;i<min(8,s.hart);i++)puff(c.x+(random()-.5)*2,c.y+.2,c.z+(random()-.5)*2,.7,.6)}
 let u=sin(c.angle),z0=-cos(c.angle)
@@ -203,7 +207,7 @@ const alle=()=>[...RENNEN.map(r=>({id:r.id,art:'r',name:r.name,med:best(r.id)?.m
 // ---------- Werkstatt (K) ----------
 let offen=null
 const darfTunen=()=>P.raum?.id==='werkstatt'||P.mode==='car'&&P.car===getaway&&abs(P.car.speed)<1.5||P.mode==='foot'&&!P.raum&&getaway.live&&d2(getaway,P)<7
-function zahle(n){if(S.cash<n){say('');offen.info='Fehlen dir '+zahl(n-S.cash)+' €. Fahr Rennen, Bruder.';tone(160,.2,.05,'square');return false}S.cash-=n;geraeusch('kasse');return true}
+function zahle(n){if(S.cash<n){if(!offen)return false;say('');offen.info='Fehlen dir '+zahl(n-S.cash)+' €. Fahr Rennen, Bruder.';tone(160,.2,.05,'square');return false}S.cash-=n;geraeusch('kasse');return true}
 const wechsel=(k,n,d)=>{offen.v[k]=((offen.v[k]??D[k])+d+n)%n;ausstatten(offen.v)}
 function kaufe(k,id,preis){let i=offen.v[k]??D[k],h=k+i;if(i&&!D.hat[h]){if(!zahle(preis(i)))return;D.hat[h]=1}D[k]=i;delete offen.v[k];offen.info='Sitzt. Steht dir.';G.save();ausstatten(offen.v)}
 const reihe=(k,l,preis)=>{let i=offen.v[k]??D[k],da=!i||D.hat[k+i];return {wert:(l[i][1]>9&&k!=='fluegel'?'<u style="background:#'+l[i][1].toString(16).padStart(6,'0')+'"></u>':'')+'‹ '+l[i][0]+' ›',info:i===D[k]?'Dran.':da?'Gehört dir · Enter montiert':'Enter kauft · '+preis(i)+' €'}}
@@ -213,23 +217,26 @@ const ZEILEN=()=>[...TEILE.map(t=>{let n=D.teile[t.id],p=t.preis[n];return {name
 {name:'Heckflügel',...reihe('fluegel',FLUEGEL,i=>FLUEGEL[i][1]),seite:d=>wechsel('fluegel',FLUEGEL.length,d),tu:()=>kaufe('fluegel',0,i=>FLUEGEL[i][1])},
 {name:'Kennzeichen',info:'Pfeile blättern · Enter: selber tippen',wert:'‹ '+D.schild+' ›',seite(d){let i=SCHILD.indexOf(D.schild);D.schild=SCHILD[(i+d+SCHILD.length)%SCHILD.length];ausstatten(offen.v);G.save()},tu(){offen.tippt=true}},
 {name:'Fertig',info:'K oder Escape',wert:'',tu:()=>zu()}]
-function auf(){if(offen||G.movie||G.credits||G.spielt||R)return false;if(!darfTunen()){if(P.mode==='car'&&P.car!==getaway)say('Das ist nicht dein Auto, Bruder. Getunt wird nur der Gelbe.',2.6);else if(P.mode==='car')say('Erst anhalten, dann schrauben.',2);else say('Schrauben geht am eigenen Auto oder in Lakrümelis Werkstatt.',2.6);return true}
-offen={w:el('div'),i:0,v:{},info:'',dreh:P.yaw+2.4,z:performance.now(),pad:{}};offen.w.id='fs-werk';document.body.append(offen.w);document.getElementById('hud').hidden=true;G.paused=true;document.exitPointerLock?.();male();requestAnimationFrame(schleife);return true}
-function zu(){if(!offen)return;offen.w.remove();offen=null;ausstatten();for(let k in keys)keys[k]=0;document.getElementById('hud').hidden=false;G.paused=false;G.save();try{document.getElementById('screen').requestPointerLock()?.catch?.(()=>{})}catch{}}
-function male(){let w=offen.w;w.replaceChildren(el('h1','','Werkstatt'),el('p','','Kontostand '+zahl(S.cash)+' €. '+(offen.info||'Lakrümeli sagt: Was wackelt, war vorher schon so.')))
-ZEILEN().forEach((z,i)=>{let b=el('button',i===offen.i?'an':'');b.innerHTML='<span></span><em>'+(z.wert||'')+'</em><small></small>';b.children[0].textContent=z.name;b.children[2].textContent=z.info||'';b.onclick=e=>{offen.i=i;let r=b.getBoundingClientRect();if(z.seite&&e.clientX>r.right-150&&e.clientX)z.seite(e.clientX>r.right-75?1:-1);else z.tu();if(offen)male()};w.append(b);if(i===offen.i&&!offen.tippt)b.scrollIntoView({block:'nearest'})})
+function auf(){if(offen||G.movie||G.credits||G.spielt||R)return false;if(!darfTunen()){if(P.mode==='car'&&P.car!==getaway)say('An dem hier schraubt nur eine Werkstatt. K ist für den Gelben.',2.6);else if(P.mode==='car')say('Erst anhalten, dann schrauben.',2);else say('Schrauben geht am eigenen Auto oder in Lakrümelis Werkstatt.',2.6);return true}return tafel(null)}
+/** Seitentafel mit kreisendem Auto. q = null: Tuning am Gelben, sonst {titel,text(),zeilen(),wagen} aus klauen.js */
+function tafel(q){if(offen||G.movie||G.credits||G.spielt||R)return false
+offen={q,w:el('div'),i:0,v:{},info:'',dreh:P.yaw+2.4,z:performance.now(),pad:{}};offen.w.id='fs-werk';document.body.append(offen.w);document.getElementById('hud').hidden=true;G.paused=true;document.exitPointerLock?.();male();requestAnimationFrame(schleife);return true}
+function zu(){if(!offen)return;let q=offen.q;offen.w.remove();offen=null;q?.zu?.();ausstatten();for(let k in keys)keys[k]=0;document.getElementById('hud').hidden=false;G.paused=false;G.save();try{document.getElementById('screen').requestPointerLock()?.catch?.(()=>{})}catch{}}
+function male(){let w=offen.w;w.replaceChildren(el('h1','',offen.q?offen.q.titel:'Werkstatt'),el('p','','Kontostand '+zahl(S.cash)+' €. '+(offen.info||offen.q?.text?.()||'Lakrümeli sagt: Was wackelt, war vorher schon so.')))
+liste().forEach((z,i)=>{let b=el('button',i===offen.i?'an':'');b.innerHTML='<span></span><em>'+(z.wert||'')+'</em><small></small>';b.children[0].textContent=z.name;b.children[2].textContent=z.info||'';b.onclick=e=>{offen.i=i;let r=b.getBoundingClientRect();if(z.seite&&e.clientX>r.right-150&&e.clientX)z.seite(e.clientX>r.right-75?1:-1);else z.tu();if(offen)male()};w.append(b);if(i===offen.i&&!offen.tippt)b.scrollIntoView({block:'nearest'})})
 if(offen.tippt){let e=el('input');e.maxLength=9;e.value=D.schild;let fertig=ok=>{if(!offen?.tippt)return;offen.tippt=false;let t=e.value.toUpperCase().replace(/[^A-ZÄÖÜ0-9 -]/g,'').trim();if(ok&&t){D.schild=t;G.save();ausstatten(offen.v)}male()};e.onkeydown=k=>{k.stopPropagation();if(k.code==='Enter')fertig(true);if(k.code==='Escape')fertig(false)};w.append(e);e.focus();e.select()}}
-function druck(k){if(offen.tippt)return;let l=ZEILEN(),z=l[offen.i];if(['Escape','KeyK','KeyP'].includes(k)){zu();return}if(k==='ArrowDown'||k==='KeyS')offen.i=(offen.i+1)%l.length;else if(k==='ArrowUp'||k==='KeyW')offen.i=(offen.i+l.length-1)%l.length;else if(k==='ArrowLeft'||k==='KeyA')z.seite?.(-1);else if(k==='ArrowRight'||k==='KeyD')z.seite?.(1);else if(['Enter','Space','KeyE'].includes(k))z.tu();else return;tone(420,.04,.02,'triangle');if(offen)male()}
+const liste=()=>{let l=offen.q?offen.q.zeilen():ZEILEN();offen.i=min(offen.i,l.length-1);return l}
+function druck(k){if(offen.tippt)return;let l=liste(),z=l[offen.i];if(['Escape','KeyK','KeyP'].includes(k)){zu();return}if(k==='ArrowDown'||k==='KeyS')offen.i=(offen.i+1)%l.length;else if(k==='ArrowUp'||k==='KeyW')offen.i=(offen.i+l.length-1)%l.length;else if(k==='ArrowLeft'||k==='KeyA')z.seite?.(-1);else if(k==='ArrowRight'||k==='KeyD')z.seite?.(1);else if(['Enter','Space','KeyE'].includes(k))z.tu();else return;tone(420,.04,.02,'triangle');if(offen)male()}
 function schleife(t){if(!offen)return;if(!G.paused){zu();return}let dt=min(.1,(t-offen.z)/1000);offen.z=t;requestAnimationFrame(schleife)
 let p=null;try{p=[...navigator.getGamepads?.()||[]].find(p=>p?.connected&&p.mapping==='standard')}catch{}
 if(p){let b=i=>p.buttons[i]?.pressed,n={ArrowUp:b(12)||p.axes[1]<-.6,ArrowDown:b(13)||p.axes[1]>.6,ArrowLeft:b(14)||p.axes[0]<-.6,ArrowRight:b(15)||p.axes[0]>.6,Enter:b(0),Escape:b(1)||b(9)},a=offen.pad;offen.pad=n;if(offen.erst)for(let k in n)if(n[k]&&!a[k]){if(offen.tippt){offen.tippt=false;male()}druck(k);if(!offen)return}offen.erst=true}
-if(P.raum||!getaway.live)return;zeigAuto(dt);G.nach.render(dt)}
-function zeigAuto(dt){offen.dreh+=dt*.28;let c=getaway,w=offen.dreh,l=6.4,z={x:c.x,y:c.y+1.1,z:c.z},a={x:c.x+sin(w)*l,y:c.y+2.3,z:c.z-cos(w)*l},k=max(.45,F.ray(z,a,.3,.4)*.97);camera.position.set(z.x+(a.x-z.x)*k,z.y+(a.y-z.y)*k,z.z+(a.z-z.z)*k);camera.fov=50;camera.updateProjectionMatrix();let rx=cos(w),rz=sin(w);camera.lookAt(c.x+rx*1.4,c.y+.75,c.z+rz*1.4);c.model.visible=true}
+if(P.raum||offen.q&&!offen.q.wagen||!offen.q&&!getaway.live){return}zeigAuto(dt);G.nach.render(dt)}
+function zeigAuto(dt){offen.dreh+=dt*.28;let c=offen.q?.wagen||getaway,w=offen.dreh,l=6.4,z={x:c.x,y:c.y+1.1,z:c.z},a={x:c.x+sin(w)*l,y:c.y+2.3,z:c.z-cos(w)*l},k=max(.45,F.ray(z,a,.3,.4)*.97);camera.position.set(z.x+(a.x-z.x)*k,z.y+(a.y-z.y)*k,z.z+(a.z-z.z)*k);camera.fov=50;camera.updateProjectionMatrix();let rx=cos(w),rz=sin(w);camera.lookAt(c.x+rx*1.4,c.y+.75,c.z+rz*1.4);c.model.visible=true}
 
 // ---------- Anschluss an das Spiel ----------
 let rAn=false,quietschT=0,karteT=0,nahT2=0
 const api={
-/** Werte für Tests */ get rennen(){return R},get kette(){return K},get zone(){return zone},los,ende,strecke,start,lage,auf,zu,ausstatten,FAHRER,RENNEN,STELLEN,TEILE,TYPEN,LACK,get offen(){return offen},druck,daten:D,test:false,eigen,zeigAuto,
+/** Werte für Tests */ get rennen(){return R},get kette(){return K},get zone(){return zone},los,ende,strecke,start,lage,auf,zu,ausstatten,FAHRER,RENNEN,STELLEN,TEILE,TYPEN,LACK,get offen(){return offen},druck,tafel,zahle,puff,get sperre(){return !!offen||!!R},daten:D,test:false,eigen,zeigAuto,
 tick(dt){P_zeit+=dt;let c=P.mode==='car'?P.car:null;if(c!==sitz)einstieg(c)
 if(c){let v=abs(c.speed),slip=abs(wrap(c.angle-(c.drift??c.angle))),quer=c.luft<=0&&v>6&&(slip>.2||c.rutsch>.6),brems=c.luft<=0&&v>12&&(c.nick||0)<-.07
 spur(c,quer||brems);if(quer){if(random()<dt*34){let s=random()<.5?-.9:.9,u=sin(c.angle),z=-cos(c.angle);puff(c.x-u*1.6-z*s,c.y+.25,c.z-z*1.6+u*s,.6+slip)}if((quietschT-=dt)<=0){quietschT=.085;burst(.13,min(.075,.018+slip*.06),1500+v*22+random()*250,0,'bandpass')}}

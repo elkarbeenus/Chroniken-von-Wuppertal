@@ -1,5 +1,7 @@
 // Developer-Modus: Tafel mit F9 oder ^ (Taste links neben der 1), dazu ein Knopf im Pausenmenü.
 // Ausgeschaltet hängt hier nur ein Tastenhorcher: tick und bild gibt es erst, wenn ein Schalter sie braucht.
+import {auswertung,spitzen,leeren} from './messer.js'
+import {beckenLinien} from './becken.js'
 import * as W from './tal.js'
 import * as STOFF from './stoffe.js'
 const FACH='chroniken-dev',REITER=[['anzeigen','Anzeigen'],['grafik','Grafik'],['welt','Welt'],['spieler','Spieler'],['orte','Orte'],['auftraege','Aufträge'],['sichtbar','Sichtbar']]
@@ -45,13 +47,13 @@ for(let i=l.length;i--&&l.length>n;)if(!fest_(l[i])){let a=l.splice(i,1)[0];a.li
 while(l.length<n){let a=R.pop();if(!a){a=bau();N.push(a)}a.live=false;a.fresh=true;l.push(a)}
 if(p===100){for(let a of R)a.model.removeFromParent();R.length=N.length=0;soll.delete(l)}}
 const draht=new Set();let drahtT=0
-const drahtSuche=()=>scene.traverse(o=>{for(let m of [].concat(o.material||[]))if(!m.wireframe&&o.renderOrder!==-3&&!o.userData.dev){m.wireframe=true;draht.add(m)}})
+const drahtSuche=()=>scene.traverse(o=>{if(o.userData.becken)return;for(let m of [].concat(o.material||[]))if(!m.wireframe&&!m.userData.becken&&o.renderOrder!==-3&&!o.userData.dev){m.wireframe=true;draht.add(m)}})
 S_('hud','anzeigen','Bildschirm','Spielanzeige zeigen',true,v=>document.body.classList.toggle('devohnehud',!v))
 S_('aufloesung','grafik','Schärfe und Weite','Auflösung',100,regeln,{min:25,max:200,schritt:5,eh:' %'})
 S_('sicht','grafik','Schärfe und Weite','Sichtweite',100,regeln,{min:25,max:200,schritt:5,eh:' %',text:'Neue Häuser laden beim Fahren nach.'})
 S_('schatten','grafik','Teile des Bildes','Schatten',true,regeln)
 S_('nebel','grafik','Teile des Bildes','Nebel und Dunst',true,()=>{})
-S_('draht','grafik','Teile des Bildes','Drahtgitter',false,v=>{if(v)drahtSuche();else{for(let m of draht)m.wireframe=false;draht.clear()}},{text:'Zeigt die Dreiecke. Kostet viel Leistung.'})
+S_('draht','grafik','Teile des Bildes','Drahtgitter',false,v=>{beckenLinien(v);if(v)drahtSuche();else{for(let m of draht)m.wireframe=false;draht.clear()}},{text:'Zeigt die Dreiecke. Kostet viel Leistung.'})
 S_('zeitlauf','welt','Zeit','Tempo der Zeit',1,v=>G.zeitlauf=v,{wahl:[[0,'Pause'],[.1,'10 %'],[.25,'25 %'],[.5,'50 %'],[1,'Normal'],[2,'2×'],[4,'4×']]})
 S_('zeitfest','welt','Himmel','Uhrzeit und Wetter festhalten',false,v=>halt=v?{...S.welt}:null,{text:'Sonst wechseln sie alle paar Minuten.'});let halt=null
 S_('verkehr','welt','Leben in der Stadt','Autos',100,v=>menge(traffic,v,()=>Object.assign(G.car(0,0,0,G.colors[Math.random()*8|0]),{live:false,fresh:true,y:0}),c=>c===G.getaway||c===P.car),{min:0,max:200,schritt:10,eh:' %'})
@@ -63,7 +65,7 @@ S_('unverwundbar','spieler','Körper','Unverwundbar',false,v=>fest('hp',v?100:nu
 S_('ausdauer','spieler','Körper','Energie ohne Ende',false,v=>fest('en',v?100:null))
 S_('waende','spieler','Körper','Durch Wände gehen und fahren',false,v=>{G.F.collide=v?()=>false:F0.collide;G.F.ray=v?()=>1:F0.ray})
 S_('tempo','spieler','Körper','Eigenes Tempo',1,()=>{},{min:.5,max:8,schritt:.5,eh:'×',text:'Gilt zu Fuß, im Auto und im Flug.'})
-S_('gesucht','spieler','Fahndung','Nie gesucht werden',false,()=>{})
+S_('gesucht','spieler','Polizei','Polizei guckt nie hin',false,()=>{})
 S_('kamera','spieler','Kamera','Freie Kamera',false,v=>{taste.clear();if(v){K.setFromVector3(camera.position);stand={x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,heading:P.heading,look:P.look};uhr=performance.now()}else if(stand){Object.assign(P,{yaw:stand.yaw,pitch:stand.pitch,look:stand.look});stand=null}},{text:'WASD bewegen, Leertaste hoch, C runter, Umschalt schneller, Maus umsehen. Deine Figur bleibt stehen.'})
 S_('kameratempo','spieler','Kamera','Tempo der freien Kamera',25,()=>{},{min:5,max:200,schritt:5,eh:' m/s'})
 const K={x:0,y:0,z:0,setFromVector3(v){K.x=v.x;K.y=v.y;K.z=v.z}},taste=new Set();let stand=null,uhr=0
@@ -91,7 +93,7 @@ if(anders('aufloesung')||anders('sicht')||anders('schatten'))regeln()
 if(halt&&(S.welt.zeit!==halt.zeit||S.welt.wetter!==halt.wetter))G.welt({zeit:halt.zeit,wetter:halt.wetter})
 if(wert.friedlich)for(let e of enemies){e.next=max(e.next,5);e.aim=null;e.salvo=false}
 if(!wert.bahnfaehrt)for(let t of trains){t.wait=max(t.wait,1);t.dev=true}
-if(wert.gesucht&&P.heat){P.heat=0;G.clearFoes(e=>e.police)}
+if(wert.gesucht&&P.heat){P.heat=0}
 if(stand){let s=stand;P.look=9;P.vx=P.vz=0;G.keys.Mouse=0;if(P.mode==='foot'||P.mode==='air'){P.x=s.x;P.z=s.z;if(P.mode==='air'){P.y=s.y;P.vy=0}}else if(P.car)P.car.speed=0;if(!P.raum){G.mitte.x=K.x;G.mitte.z=K.z}}
 else if(wert.tempo!==1&&P.mode!=='bahn'&&dt)schneller(dt)
 if(OBEN.some(k=>wert[k])&&(P.raum?1:0)!==linienRaum||linienAn&&hypot(P.x-linienOrt.x,P.z-linienOrt.z)>wert.umkreis*.35)linienNeu()}
@@ -136,10 +138,10 @@ for(let t of W.stations){let p=W.onRail(t.s);if(hypot(p.x-x,p.z-z)<R)L([p.x,p.y-
 // ---------- Eingriffe in den Spielstand ----------
 /** Vor dem ersten Eingriff wird der Spielstand einmal weggelegt */
 function eingriff(){if(fach.bild)return;G.save();fach.bild={um:new Date().toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),stand:JSON.stringify(S)};sichern();fuss()}
-const TYP={szene:'Szene',rede:'Gespräch',ende:'Schluss',wahl:'Entscheidung',kampf:'Kampf',halte:'Stellung halten',flucht:'Flucht',folge:'Verfolgung',rennen:'Rennen',spiel:'Minispiel',raum:'Raum betreten',raus:'Rausgehen',geh:'Weg',sammeln:'Sammeln',schalter:'Schalter',chillen:'Chillen',warte:'Warten'}
+const TYP={szene:'Szene',rede:'Gespräch',ende:'Schluss',wahl:'Entscheidung',kampf:'Kampf',halte:'Stellung halten',flucht:'Flucht',folge:'Verfolgung',rennen:'Rennen',spiel:'Minispiel',raum:'Raum betreten',raus:'Rausgehen',geh:'Weg',sammeln:'Sammeln',schalter:'Schalter',chillen:'Chillen',warte:'Warten',klau:'Auto holen',jagd:'Verfolgungsjagd',abgeben:'Werkstatt',tanken:'Tanken'}
 const tu=f=>()=>{eingriff();try{f()}catch(e){console.error('Developer-Modus',e);G.say('Das ging gerade nicht: '+e.message,3)}G.save();zeige(true)}
 function filmStopp(){let m=G.movie;if(!m)return;m.done=()=>{};m.wahl=null;m.t=9;G.next(true)}
-function hin(o){filmStopp();G.clearFoes(e=>e.police);P.heat=0;setze('kamera',false,true);G.land(o);G.mitte.x=P.x;G.mitte.z=P.z;G.klar();if(linienAn)linienNeu()}
+function hin(o){filmStopp();P.heat=0;setze('kamera',false,true);G.land(o);G.mitte.x=P.x;G.mitte.z=P.z;G.klar();if(linienAn)linienNeu()}
 const zuOrt=id=>hin({...G.stelle(id)}),zuRaum=id=>{let t=G.tuer(id);hin({x:t.x,z:t.z,y:t.y,angle:t.angle});G.enter(id,t)},zuHalt=s=>{let p=W.onRail(s.s);hin(W.safe(p.x,p.z)||p)}
 function zuPunkt(x,z,genau){x=min(W.MINX+W.WX-60,max(W.MINX+60,+x));z=min(W.MINZ+W.WZ-60,max(W.MINZ+60,+z));if(!isFinite(x)||!isFinite(z))return;hin(genau?{x,z,y:W.floor(x,z,1e4),angle:P.yaw}:W.safe(x,z)||{x,z})}
 /** Auftrag ab einem Schritt spielen; der letzte Schritt schließt ihn ab */
@@ -163,6 +165,10 @@ function auswahl(l,ist,tun){let r=knoepfe(...l.map(([v,t])=>knopf(t,()=>tun(v)))
 const werte=l=>{let d=el('dl');for(let [n,f] of l){let e=el('dd');d.append(el('dt',{text:n}),e);frisch.push(()=>{let t='–';try{t=String(f())}catch{}if(e.textContent!==t)e.textContent=t})}return d}
 const strasse=()=>{if(P.raum)return G.RAEUME[P.raum.id].name;let r=W.roadAt(P.x,P.z,0);return r?`${r.r.name||'ohne Namen'}, ${zahl(r.r.w,1)} m breit, ${zahl(max(0,r.d),1)} m entfernt`:'keine in der Nähe'}
 const ortText=()=>`${round(P.x)} / ${round(P.z)}`
+// Rechenzeit je Abschnitt und die letzten Ruckler, gemessen in messer.js
+function abschnitte(){let a=[],um=0,A=()=>{if(performance.now()-um>450){um=performance.now();a=auswertung()}return a},f=v=>zahl(v,1),namen=auswertung().map(z=>z.name)
+haupt.append(el('h3',{text:'Woran der Prozessor rechnet'}),el('p',{className:'hinweis',text:'Millisekunden in den letzten 300 Bildern: Schnitt / langsamste 1 % / Höchstwert. Zeilen mit Punkt sind Teile einer größeren.'}),werte(namen.map(n=>[n,()=>{let z=A().find(z=>z.name===n);return f(z.mittel)+' / '+f(z.p99)+' / '+f(z.max)}])),
+el('h3',{text:'Letzte Ruckler'}),el('p',{className:'hinweis',text:'Bilder über 20 ms und was darin am längsten gerechnet hat. Steht da wenig, hat die Grafikkarte oder der Browser gebremst.'}),werte([1,2,3,4,5].map(i=>['vor '+i,()=>{let s=spitzen.at(-i);return s?f(s.dauer)+' ms: '+(Object.entries(s.teile).filter(([k])=>k!=='Rechenzeit gesamt').sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+' '+f(v)).join(', ')||'nichts Eigenes'):'–'}])),knoepfe(knopf('Messung leeren',()=>leeren())))}
 const SEITE={
 anzeigen(){
 let c=el('canvas',{width:876,height:220}),x=c.getContext('2d');haupt.append(el('h3',{text:'Bilder pro Sekunde'}),c)
@@ -171,14 +177,14 @@ let zeiten=()=>[...VERLAUF].filter(v=>v>0&&v<250),schnitt=()=>{let z=zeiten();re
 haupt.append(werte([['Bilder pro Sekunde',()=>zahl(1000/schnitt())],['Zeit je Bild',()=>zahl(schnitt(),1)+' ms'],['Langsamste Bilder (1 %)',()=>{let z=zeiten().sort((a,b)=>b-a);return zahl(z[floor(z.length/100)]||0,1)+' ms'}],['Auflösung',()=>renderer.domElement.width+' × '+renderer.domElement.height]]),el('h3',{text:'Arbeit für die Grafikkarte'}),
 werte([['Zeichenaufrufe',()=>zahl(I().render.calls)],['Dreiecke',()=>zahl(I().render.triangles)],['Formen im Speicher',()=>zahl(I().memory.geometries)],['Texturen im Speicher',()=>zahl(I().memory.textures)],['Shader',()=>zahl(I().programs.length)],['Arbeitsspeicher',()=>zahl(performance.memory.usedJSHeapSize/1048576)+' MB'],['Geladene Kacheln',()=>zahl(W.stats().aktiv)]]),el('h3',{text:'Wo du bist'}),
 werte([['Ort x / z',ortText],['Höhe',()=>zahl(P.y,1)+' m, über Boden '+zahl(P.y-G.F.height(P.x,P.z),1)+' m'],['Blickrichtung',()=>zahl(((P.yaw*180/PI)%360+360)%360)+'°'],['Tempo',()=>zahl(hypot(P.vx,P.vz)*3.6*wert.tempo)+' km/h'],['Kachel',()=>`${floor((P.x-W.MINX)/W.SIZE)} / ${floor((P.z-W.MINZ)/W.SIZE)}`],['Straße',strasse],['Haus an dieser Stelle',()=>W.houseAt(P.x,P.z)?'ja, Nummer '+W.houseAt(P.x,P.z).id:'nein'],['Autos, Passanten',()=>`${traffic.filter(c=>c.live).length} / ${peds.filter(c=>c.live).length}`]]),
-knoepfe(knopf('Ort kopieren',e=>{navigator.clipboard?.writeText(ortText()+' · '+strasse()).then(()=>G.say('Ort kopiert.',1.5),()=>{})})));alleSchalter('anzeigen')},
+knoepfe(knopf('Ort kopieren',e=>{navigator.clipboard?.writeText(ortText()+' · '+strasse()).then(()=>G.say('Ort kopiert.',1.5),()=>{})})));alleSchalter('anzeigen');abschnitte()},
 grafik(){haupt.append(el('h3',{text:'Stufe'}),auswahl([[0,'Eco'],[1,'Hoch'],[2,'Ultra HD']],()=>S.q,v=>{S.q=v;G.save();G.resize();regeln();zeige()}));alleSchalter('grafik');if(!grafik||!Object.keys(DEF).some(k=>k.startsWith('g_')))haupt.append(el('h3',{text:'Schalter der Grafik'}),el('p',{className:'hinweis',text:'Diese Fassung der Grafik bietet noch keine einzelnen Schalter an.'}))},
 welt(){let W1=o=>tu(()=>{if(halt)Object.assign(halt,o);G.welt(o)})
 alleSchalter('welt','Zeit');haupt.append(knoepfe(knopf('Ein Bild weiter',()=>{if(wert.zeitlauf)setze('zeitlauf',0);G.zeichne(1/60)})),el('h3',{text:'Uhrzeit'}),auswahl([['tag','Tag'],['abend','Abend'],['nacht','Nacht']],()=>S.welt.zeit,v=>W1({zeit:v})()),el('h3',{text:'Wetter'}),auswahl([['klar','Klar'],['regen','Regen'],['schnee','Schnee'],['nebel','Nebel']],()=>S.welt.wetter,v=>W1({wetter:v})()),el('h3',{text:'Strom in der Stadt'}),auswahl([[true,'An'],[false,'Ausfall']],()=>!!S.welt.strom,v=>W1({strom:v})()))
 alleSchalter('welt','Himmel');alleSchalter('welt','Leben in der Stadt')
-haupt.append(knoepfe(knopf('Schläger holen',tu(()=>{for(let i=0;i<3;i++)G.foe({mensch:true,name:'Schläger',x:P.x+4+i,z:P.z+6,y:P.y})})),knopf('Drohne holen',tu(()=>G.foe({x:P.x+30,y:P.y+30,z:P.z+30}))),knopf('Alle Gegner besiegen',tu(()=>{for(let e of [...enemies])for(let i=0;i<99&&e.live;i++)globalThis.WESTEND_TREFFER(e)}))));alleSchalter('welt','Schwebebahn')},
+haupt.append(knoepfe(knopf('Schläger holen',tu(()=>{for(let i=0;i<3;i++)G.foe({mensch:true,name:'Schläger',x:P.x+4+i,z:P.z+6,y:P.y})})),knopf('Alle Gegner besiegen',tu(()=>{for(let e of [...enemies])for(let i=0;i<99&&e.live;i++)globalThis.WESTEND_TREFFER(e)}))));alleSchalter('welt','Schwebebahn')},
 spieler(){alleSchalter('spieler','Körper');haupt.append(knoepfe(knopf('Gesund machen',()=>{P.hp=P.en=100})),el('h3',{text:'Geld'}),werte([['Du hast',()=>zahl(S.cash)+' €']]))
-let g=el('input',{type:'number',value:S.cash,min:0});g.setAttribute('aria-label','Geld');haupt.append(knoepfe(...[100,1000,10000].map(n=>knopf('+'+zahl(n)+' €',tu(()=>S.cash+=n)))),el('div',{className:'paar'},g,knopf('Setzen',tu(()=>S.cash=max(0,round(+g.value)||0)))),el('h3',{text:'Fluganzug und Auto'}),auswahl([[true,'Anzug da'],[false,'Kein Anzug']],()=>!!S.flags.anzug,v=>tu(()=>{if(v){S.flags.anzug=true;S.anzugAus=false}else{if(P.mode==='air')G.land(W.safe(P.x,P.z));delete S.flags.anzug}})()),knoepfe(knopf('Auto herbei',()=>G.rufAuto()),knopf('Einsteigen',()=>{if(P.raum)return G.say('Erst raus aus dem Raum.',2);if(P.mode==='car')return;G.rufAuto(true);if(G.getaway.live)G.einsteigen(G.getaway)}),knopf('Abheben',tu(()=>{S.flags.anzug=true;S.anzugAus=false;if(P.mode!=='air')G.lift()}))),el('h3',{text:'Fahndung'}),auswahl([0,1,2,3,4,5].map(n=>[n,n?n+' ★':'Keine']),()=>P.heat,n=>{P.heat=n;P.hot=13;if(!n)G.clearFoes(e=>e.police);zeige()}));alleSchalter('spieler','Fahndung');alleSchalter('spieler','Kamera')},
+let g=el('input',{type:'number',value:S.cash,min:0});g.setAttribute('aria-label','Geld');haupt.append(knoepfe(...[100,1000,10000].map(n=>knopf('+'+zahl(n)+' €',tu(()=>S.cash+=n)))),el('div',{className:'paar'},g,knopf('Setzen',tu(()=>S.cash=max(0,round(+g.value)||0)))),el('h3',{text:'Fluganzug und Auto'}),auswahl([[true,'Anzug da'],[false,'Kein Anzug']],()=>!!S.flags.anzug,v=>tu(()=>{if(v){S.flags.anzug=true;S.anzugAus=false}else{if(P.mode==='air')G.land(W.safe(P.x,P.z));delete S.flags.anzug}})()),knoepfe(knopf('Auto herbei',()=>G.rufAuto()),knopf('Einsteigen',()=>{if(P.raum)return G.say('Erst raus aus dem Raum.',2);if(P.mode==='car')return;G.rufAuto(true);if(G.getaway.live)G.einsteigen(G.getaway)}),knopf('Abheben',tu(()=>{S.flags.anzug=true;S.anzugAus=false;if(P.mode!=='air')G.lift()}))),el('h3',{text:'Polizei'}),auswahl([[0,'Ruhig'],[1,'Will reden'],[2,'Rennt'],[4,'Beleidigt']],()=>P.heat,n=>{if(!n)G.polizei?.frei();P.heat=n;zeige()}));alleSchalter('spieler','Polizei');alleSchalter('spieler','Kamera')},
 orte(){let l=el('div'),i=el('input',{type:'search',value:suche,placeholder:'Ort suchen'}),x=el('input',{placeholder:'x',inputMode:'numeric'}),z=el('input',{placeholder:'z',inputMode:'numeric'})
 i.setAttribute('aria-label','Ort suchen');x.setAttribute('aria-label','x');z.setAttribute('aria-label','z')
 let liste=()=>{let f=t=>t.toLowerCase().includes(suche.toLowerCase());l.replaceChildren();for(let [n,k] of [['Orte',Object.entries(G.ORTE).map(([id,o])=>[o[0],()=>zuOrt(id)])],['Räume',Object.entries(G.RAEUME).map(([id,o])=>[o.name,()=>zuRaum(id)])],['Haltestellen der Schwebebahn',W.stations.map(s=>[s.name,()=>zuHalt(s)])],['Kronen',G.crownsAt.map(c=>[c.name,()=>zuPunkt(c.x,c.z)])]]){k=k.filter(a=>f(a[0]));if(k.length)l.append(el('h3',{text:n}),el('div',{className:'li'},...k.map(([t,g])=>knopf(t,tu(g)))))}if(!l.children.length)l.append(el('p',{className:'hinweis',text:'Nichts gefunden.'}))}

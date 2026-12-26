@@ -1,6 +1,7 @@
 // Licht, Luft und Bildaufbau: Himmelslicht aus einem kleinen Himmelswürfel, zwei Schattenstufen, Laternenlicht als Karte,
 // Dunst nach Höhe, zeitliche Kantenglättung mit Hochrechnung, dynamische Auflösung, Belichtung und Tonwerte.
 import {T,renderer,scene,sun} from './world.js'
+import {jetzt,buche} from './messer.js'
 const PI=Math.PI,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 
 /** Schalter: jeder teure Effekt lässt sich im laufenden Spiel an- und ausstellen (Developer-Modus). Zahlen sind Regler. */
@@ -174,6 +175,7 @@ export const himmelNeu=()=>erst=true
 export const fern=new T.DirectionalLight(0xffffff,0)
 fern.castShadow=true;fern.shadow.autoUpdate=false;fern.shadow.bias=-.00012;fern.shadow.normalBias=.16;sun.shadow.bias=-.00004;sun.shadow.normalBias=.035;scene.add(fern,fern.target)
 renderer.shadowMap.type=T.BasicShadowMap
+if(renderer.shadowMap.render){let alt=renderer.shadowMap.render;renderer.shadowMap.render=(...a)=>{let t=jetzt();alt.apply(renderer.shadowMap,a);buche('Zeichnen · Schatten',t)}}
 const xa=V3(),ya=V3(),za=V3(),mitte=V3(),UP=V3(0,1,0),letzte=V3(1e9);let takt=0,fernS=0
 function setze(l,s,x,y,z,h){let sh=l.shadow,c=sh.camera;if(c.right!==s||c.near!==1){Object.assign(c,{left:-s,right:s,top:s,bottom:-s,near:1,far:900});c.updateProjectionMatrix();sh.radius=s}
 // Auf ganze Kartenpunkte runden, sonst kriechen die Schattenkanten beim Laufen
@@ -295,6 +297,10 @@ groesse(b,H){b=Math.round(b);H=Math.round(H);if(b!==w||H!==h){w=b;h=H;bauen()}},
 schnitt(){frisch=true},
 /** Alle weichen Übergänge sofort ans Ziel setzen */
 sofort(){for(let k of ['regen','zeit','schnee','laternen','belichtung'])ist[k]=ort[k];ist.strom=ort.strom?1:0;frisch=true;himmelNeu()},
+/** Alle Stoffe übersetzen, solange noch der Ladebildschirm steht: sonst steht das Bild, wenn ein Stoff zum ersten Mal auftaucht. proben = Netze, die erst später gebraucht werden */
+vorwaermen(proben=[]){if(renderer.software||!renderer.compile)return;let g=new T.Group();g.position.copy(camera.position);g.position.y-=3;g.add(...proben);scene.add(g);let ziel=renderer.getRenderTarget();if(stufe>0){this.render(.001);renderer.setRenderTarget(rt)}else renderer.setRenderTarget(null)
+{let z=renderer.getRenderTarget(),h=hoefe.visible,n=autoG.drawRange.count;autoG.setDrawRange(0,1);lampenkarte(camera.position.x,camera.position.y,camera.position.z,1);autoG.setDrawRange(0,n);hoefe.visible=h;renderer.setRenderTarget(z)}// Lampenkarte gibt es sonst erst bei Nacht
+renderer.compile(scene,camera);for(let p of renderer.info.programs)p.getUniforms();renderer.setRenderTarget(ziel);this.render(.001);scene.remove(g);frisch=true},
 /** dt in Sekunden */
 render(dt=.016){
 let f=Math.min(1,dt*3),g=grafik;uhr.value=(uhr.value+dt)%3600;ist.strom+=((ort.strom?1:0)-ist.strom)*f;ist.raum=ort.raum?1:0;ist.regen+=(ort.regen-ist.regen)*Math.min(1,dt*.8);ist.zeit+=(ort.zeit-ist.zeit)*f;ist.schnee+=(ort.schnee-ist.schnee)*Math.min(1,dt*.5);ist.laternen+=(ort.laternen-ist.laternen)*f;ist.belichtung+=(ort.belichtung-ist.belichtung)*f;naesse.value=ist.regen
@@ -314,7 +320,7 @@ if(altRaum!==ist.raum||kp.distanceTo(altKam)>9)frisch=true;altRaum=ist.raum;altK
 VP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);if(frisch)altVP.copy(VP);inv.copy(VP).invert();zur.multiplyMatrices(altVP,inv);let fo=ort.folgt||kp;delta.set(fo.x,fo.y,fo.z).sub(altFolgt);altFolgt.set(fo.x,fo.y,fo.z);if(delta.length()>9)delta.set(0,0,0);M.makeTranslation(-delta.x,-delta.y,-delta.z);zur2.multiplyMatrices(altVP,M).multiply(inv)
 let phasen=skala<.99?24:12,jx=taa?halton(n%phasen+1,2)-.5:0,jy=taa?halton(n%phasen+1,3)-.5:0,pe=camera.projectionMatrix.elements,p8=pe[8],p9=pe[9];pe[8]-=2*jx/rb;pe[9]-=2*jy/rh;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
 L.uBild.value.set(taa?n%32*5.588238:0,taa?Math.log2(skala)-.45:0,g.relief?1:0,g.raeume?1:0);S.uAltVP.value.copy(altVP);S.uAltInfo.value.x=g.spiegel&&!frisch?1:0
-renderer.autoClear=true;rt.viewport.set(0,0,rb,rh);renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.autoClear=false
+renderer.autoClear=true;rt.viewport.set(0,0,rb,rh);renderer.setRenderTarget(rt);{let t=jetzt();renderer.render(scene,camera);buche('Zeichnen · Stadt',t)}renderer.autoClear=false
 pe[8]=p8;pe[9]=p9;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
 let ty=Math.tan(camera.fov*PI/360)/camera.zoom,hb=Math.max(1,rb>>1),hh=Math.max(1,rh>>1),u=P.ao.uniforms;u.lin.value.set(camera.near,camera.far,ty*camera.aspect,ty);u.gr.value.set(rb,rh,1/rb,1/rh);u.tiefe.value=rt.depthTexture;u.radius.value=ist.raum?.7:1.9;u.an.value=g.ao?1:0;u.dreh.value=taa?n%16*5.588238:0;ao.viewport.set(0,0,hb,hh);zug(P.ao,ao)
 u=P.glatt.uniforms;u.a.value=ao.texture;u.rand.value.set(hb-1,hh-1);ao2.viewport.set(0,0,hb,hh);zug(P.glatt,ao2)

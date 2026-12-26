@@ -327,7 +327,7 @@ const sg=G(0,lauf),s1=O('triangle',sg),s2=O('sine',G(.5,sg));const rq=ac.createB
 const R=(typ,f,q,z=lauf)=>{let b=ac.createBiquadFilter(),g=G(0,z);b.type=typ;b.frequency.value=f;b.Q.value=q;rq.connect(b);b.connect(g);return [b.frequency,g.gain]},[wf,wg]=R('bandpass',300,.6),[rf,rg]=R('lowpass',120,.8),[nf,ng]=R('highpass',3800,.3,ton),[tf,tg]=R('lowpass',900,.3,ton)
 let gang=0,alteV=0,alteT=0,gas=.3,schalt=-9,weg=0
 W.hum=(kind,v,an)=>{v=klemm(+v||0,0,400);let t=jetzt(),dt=klemm(t-alteT,.001,.2),S=(p,x,k=.07)=>p.setTargetAtTime(x,t,k);gas+=(klemm(.35+(v-alteV)/dt*.09,.1,1)-gas)*min(1,dt*8);alteT=t;alteV=v
-S(ton.gain,an?1:0,.05);if(!an)kind=''
+S(ton.gain,an?klang.lautT??1:0,.05);S(musik.gain,.6*(klang.lautM??1),.05);if(!an)kind=''
 let car=kind==='car',air=kind==='air',bahn=kind==='bahn'
 if(car){let U=[0,7,14,22,31,42,64];if(gang<5&&v>U[gang+1]){gang++;schalt=t;W.burst(.09,.045,420)}else if(gang&&v<U[gang]*.8){gang--;schalt=t-.07}
 let lo=gang?U[gang]*.6:0,u=klemm(.15+.85*(v-lo)/(U[gang+1]-lo),.13,1.12),f=(24+u*135)*(1+.012*sin(t*31)*(1-u)),leer=t-schalt<.13;S(m1.frequency,f,.045);S(m2.frequency,f/2,.045);S(m3.frequency,f*1.505,.045);S(mf.frequency,220+u*700+gas*800,.06);S(mg.gain,(.024+.03*u+.03*gas)*(leer?.3:1),leer?.02:.06)}else{gang=0;S(mg.gain,0,.1)}
